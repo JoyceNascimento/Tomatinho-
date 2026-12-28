@@ -25,6 +25,7 @@
       <div style="display:flex;gap:10px;align-items:center">
         <div class="stat" style="color:#E0612F" title="Meses seguidos dentro da meta"><span aria-hidden="true">🔥</span><span id="streak">0</span></div>
         <div class="stat" style="color:#C98A12" title="Tomatinhos"><span aria-hidden="true">🍅</span><span id="coins">0</span></div>
+        <button class="ib" id="search" aria-label="Buscar item"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <button class="ib" id="menu" aria-label="Menu">☰</button>
       </div>
     </div>
@@ -35,12 +36,31 @@
       <div class="meter goal" id="gm"><i></i></div>
     </div>
     <div class="scroll" id="pescroll"><div class="vine" id="vine"></div></div>
+    <div id="laterslot"></div>
     <div id="remindslot"></div>
     <div style="padding:2px 16px 4px;display:flex;gap:8px;flex:none" id="finishrow"></div>
     <form class="addbar" id="quickadd" autocomplete="off">
       <input class="field" id="qa" placeholder="Adicionar item… ex.: 2 leite" aria-label="Adicionar item">
       <button class="btn3" style="width:56px;flex:none" aria-label="Adicionar">+</button>
     </form>
+  </section>
+
+  <!-- BUSCA -->
+  <section class="screen off" id="s-busca">
+    <div class="top" style="gap:10px">
+      <div class="searchbox"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <input id="sq" type="search" placeholder="Buscar na lista" aria-label="Buscar item" autocomplete="off" enterkeyhint="search"></div>
+      <button class="linkbtn" id="scancel">Cancelar</button>
+    </div>
+    <div class="scroll" id="sres" style="padding:4px 16px 24px"></div>
+  </section>
+
+  <!-- BOAS-VINDAS -->
+  <section class="screen off" id="s-oi">
+    <div class="oi-skip"><button class="linkbtn" id="oiskip" style="color:var(--mut)">Pular</button></div>
+    <div class="oi-track" id="oitrack"></div>
+    <div class="oi-dots" id="oidots" aria-hidden="true"></div>
+    <div class="oi-foot" id="oifoot"></div>
   </section>
 
   <!-- CORREDOR -->

@@ -97,3 +97,6 @@ exception when duplicate_object then null; end $$;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.lists, public.list_members, public.items to authenticated;
 grant execute on function public.is_member(uuid) to authenticated;
+
+-- Itens guardados para a próxima compra
+alter table public.items add column if not exists later boolean not null default false;

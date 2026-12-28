@@ -88,10 +88,10 @@ let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { sav
 function rerender() { if (!$('s-cor').classList.contains('off')) { if (curAisle && itemsOf(L(), curAisle).length) renderCor(); else go('pe') } else if (!$('s-pe').classList.contains('off')) renderPe() }
 function newList(name) { const l = { id: uid(), name, goal: 1000, items: [], created: Date.now() }; D.lists.push(l); return l }
 const L = () => D.lists.find(l => l.id === D.active) || D.lists[0];
-const aislesOf = l => AISLES.filter(a => l.items.some(i => i.aisle === a));
-const itemsOf = (l, a) => l.items.filter(i => i.aisle === a);
+const aislesOf = l => AISLES.filter(a => l.items.some(i => i.aisle === a && !i.later));
+const itemsOf = (l, a) => l.items.filter(i => i.aisle === a && !i.later);
 const spentOf = l => l.items.filter(i => i.on).reduce((s, i) => s + (+i.price || 0), 0);
-const plannedOf = l => l.items.reduce((s, i) => s + (+i.price || 0), 0);
+const plannedOf = l => l.items.filter(i => !i.later).reduce((s, i) => s + (+i.price || 0), 0);
 function aisleState(l, a) { const it = itemsOf(l, a); const d = it.filter(i => i.on).length; return d === it.length ? 'ripe' : null }
 function states(l) {
   const as = aislesOf(l); let cur = false;
@@ -115,9 +115,9 @@ function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.o
 /* ===== NAVEGAÇÃO ===== */
 let curAisle = null, lastRipened = null;
 function go(s, arg) {
-  const map = { pe: 's-pe', cor: 's-cor', cmp1: 's-cmp1', cmp2: 's-cmp2', cmp3: 's-cmp3', fim: 's-fim' };
+  const map = { pe: 's-pe', cor: 's-cor', busca: 's-busca', oi: 's-oi', cmp1: 's-cmp1', cmp2: 's-cmp2', cmp3: 's-cmp3', fim: 's-fim' };
   Object.values(map).forEach(id => $(id).classList.add('off')); $(map[s]).classList.remove('off');
-  if (s === 'pe') renderPe(arg); if (s === 'cor') renderCor(); if (s === 'cmp1') renderCmp1(); if (s === 'cmp2') renderCmp2(); if (s === 'cmp3') runCmp3(); if (s === 'fim') finale(arg);
+  if (s === 'pe') renderPe(arg); if (s === 'cor') renderCor(); if (s === 'cmp1') renderCmp1(); if (s === 'cmp2') renderCmp2(); if (s === 'cmp3') runCmp3(); if (s === 'fim') finale(arg); if (s === 'busca') openSearch(); if (s === 'oi') renderOi();
 }
 
 /* ===== INÍCIO ===== */
@@ -167,7 +167,7 @@ function renderPe(ripened) {
   const all = st.length && ripe === st.length, anyOn = l.items.some(i => i.on);
   $('finishrow').innerHTML = anyOn ? `<button class="btn3 ${all ? 'green' : 'white'}" id="finish" style="${all ? '' : 'color:var(--ink)'}">${all ? 'Fechar compra' : 'Fechar compra agora'}</button>` : '';
   if (anyOn) $('finish').onclick = closePurchase;
-  renderReminder();
+  renderLater(); renderReminder();
 }
 function openAisle(a) { curAisle = a; SFX.whoosh(); go('cor') }
 
@@ -291,9 +291,9 @@ function aisleDone() {
 function itemMenu(id) {
   const t = L().items.find(i => i.id === id);
   openSheet(`<div class="grab"></div><div style="display:flex;align-items:center;gap:12px"><div class="h" style="font-size:22px;flex:1">${esc(t.name)}</div><div style="font-weight:800;color:var(--mut)">${itemLine(t)}</div></div>
-   <div class="card" style="overflow:hidden"><button class="row" id="m-ed">Editar item</button><button class="row" id="m-cmp">Comparar com outra marca</button><button class="row" id="m-del" style="color:#B3261E">Apagar da lista</button></div>
+   <div class="card" style="overflow:hidden"><button class="row" id="m-miss">Não tinha no mercado</button><button class="row" id="m-ed">Editar item</button><button class="row" id="m-cmp">Comparar com outra marca</button><button class="row" id="m-del" style="color:#B3261E">Apagar da lista</button></div>
    <button class="btn3 ghost" id="m-x">Cancelar</button>`);
-  $('m-ed').onclick = () => editSheet(id); $('m-cmp').onclick = () => { closeSheet(); startCompare(t) }; $('m-del').onclick = () => delConfirm(id); $('m-x').onclick = closeSheet;
+  $('m-miss').onclick = () => missingSheet(id); $('m-ed').onclick = () => editSheet(id); $('m-cmp').onclick = () => { closeSheet(); startCompare(t) }; $('m-del').onclick = () => delConfirm(id); $('m-x').onclick = closeSheet;
 }
 function editSheet(id) {
   const l = L(), isNew = !id, t = isNew ? { name: '', qty: 1, unit: '', price: 0, aisle: curAisle || 'Outros' } : l.items.find(i => i.id === id);
@@ -407,6 +407,7 @@ function closePurchase() {
     D.history.push({ id: uid(), date: now, month: monthKey(), list: l.name, total: paid, goal: l.goal, items: on.map(i => ({ name: i.name, qty: i.qty, price: i.price, aisle: i.aisle })) });
     on.forEach(i => { const k = norm(i.name), prev = D.lastBought[k]; D.lastBought[k] = { name: i.name, t: now, aisle: i.aisle, qty: i.qty, unit: i.unit, price: i.price, count: (prev?.count || 0) + 1 } });
     l.items = l.items.filter(i => !i.on); l.alerts = {};
+    const back = l.items.filter(i => i.later); back.forEach(i => delete i.later); backMsg = back.length ? `Voltaram para a lista: ${back.map(i => esc(i.name.toLowerCase())).join(', ')}.` : '';
     D.coins += 30; save(); closeSheet(); go('fim', { paid, goal: l.goal, n: on.length });
   };
 }
@@ -431,7 +432,8 @@ function finale(r) {
   setTimeout(() => countTo($('t3'), r.n, v => String(v), 600), base + 1040);
   setTimeout(() => $('fimbtn').classList.add('in'), base + 1500);
 }
-$('again').onclick = () => { curAisle = null; go('pe') };
+let backMsg = '';
+$('again').onclick = () => { curAisle = null; go('pe'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
 
 /* ===== LISTAS, MENU, BACKUP ===== */
 function listSheet() {
@@ -455,6 +457,7 @@ function menuSheet() {
    <div class="card" style="overflow:hidden">
     <button class="row" id="t-snd">Sons <span style="margin-left:auto" class="chip ${D.settings.sound ? 'on' : ''}">${D.settings.sound ? 'Ligados' : 'Desligados'}</span></button>
     <button class="row" id="t-vib">Vibração <span style="margin-left:auto" class="chip ${D.settings.vibrate ? 'on' : ''}">${D.settings.vibrate ? 'Ligada' : 'Desligada'}</span></button>
+    <button class="row" id="replay">Ver a apresentação</button>
     <button class="row" id="exp">Salvar backup (arquivo)</button>
     <label class="row" for="imp" style="margin:0">Restaurar backup<input type="file" id="imp" accept="application/json,.json" class="sr"></label>
    </div>
@@ -466,6 +469,7 @@ function menuSheet() {
   $('t-vib').onclick = () => { D.settings.vibrate = !D.settings.vibrate; save(); buzz(20); menuSheet() };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
   $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm('Restaurar este backup? Ele substitui os dados deste aparelho.')) return; D = d; save(); closeSheet(); go('pe'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
+  $('replay').onclick = () => { closeSheet(); oiIndex = 0; go('oi') };
   $('mx').onclick = closeSheet;
 }
 function onboarding() {
@@ -495,11 +499,118 @@ function sndIcons() { document.querySelectorAll('.snd').forEach(b => { b.textCon
 document.querySelectorAll('.snd').forEach(b => b.onclick = () => { D.settings.sound = !D.settings.sound; save(); sndIcons(); if (D.settings.sound) { ac(); SFX.plink() } });
 document.addEventListener('pointerdown', e => { if (e.target.closest('.btn3,.ib')) SFX.tap() }, true);
 
+$('search').onclick = () => { SFX.tap(); go('busca') };
+$('scancel').onclick = () => { $('sq').blur(); curAisle = null; go('pe') };
 $('back').onclick = () => { SFX.whoosh(); curAisle = null; go('pe') };
 $('editgoal').onclick = goalSheet; $('listpill').onclick = listSheet; $('menu').onclick = menuSheet;
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('s-pe').classList.contains('off')) renderPe() }, 150) });
 
+/* ===== NÃO TINHA NO MERCADO / PARA DEPOIS ===== */
+function missingSheet(id) {
+  const l = L(), t = l.items.find(i => i.id === id);
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Não tinha ${esc(t.name.toLowerCase())}?</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Acontece! O que eu faço com ele?</div></div></div>
+   <button class="btn3" id="ms-later" style="background:#2D7F93;box-shadow:0 5px 0 #1D5866">Lembrar na próxima compra</button>
+   <button class="btn3 white" id="ms-del" style="color:#B3261E">Tirar da lista</button>
+   <button class="btn3 ghost" id="ms-x">Cancelar</button>`);
+  $('ms-x').onclick = closeSheet;
+  $('ms-del').onclick = () => delConfirm(id);
+  $('ms-later').onclick = () => {
+    const a = t.aisle; t.later = true; t.on = false; save(); closeSheet(); SFX.tuck(); buzz(8);
+    toast(`Guardei ${esc(t.name.toLowerCase())} para a próxima compra.<button class="undo" id="lt-undo">DESFAZER</button>`, 4000);
+    setTimeout(() => { const u = $('lt-undo'); if (u) u.onclick = () => { delete t.later; save(); SFX.undo(); toast('Voltou para a lista!'); rerender() } }, 30);
+    const left = itemsOf(l, a);
+    if (!$('s-cor').classList.contains('off')) { if (!left.length) go('pe'); else { renderCor(); if (left.every(x => x.on)) aisleDone() } } else rerender();
+  };
+}
+function renderLater() {
+  const l = L(), lt = l.items.filter(i => i.later), slot = $('laterslot');
+  if (!lt.length) { slot.innerHTML = ''; return }
+  const names = lt.slice(0, 3).map(i => esc(i.name.toLowerCase())).join(', ') + (lt.length > 3 ? '…' : '');
+  slot.innerHTML = `<div class="later" role="button" tabindex="0" id="laterbtn"><span aria-hidden="true" style="font-size:18px">⏰</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>Para a próxima compra:</b> ${names}</span><span aria-hidden="true">›</span></div>`;
+  $('laterbtn').onclick = laterSheet;
+}
+function laterSheet() {
+  const l = L(), lt = l.items.filter(i => i.later);
+  if (!lt.length) { closeSheet(); renderPe(); return }
+  openSheet(`<div class="grab"></div><div class="h" style="font-size:22px">Para a próxima compra</div>
+   <div style="font-weight:700;color:var(--mut);font-size:14px;margin-top:-6px">Não tinha no mercado. Eles voltam sozinhos para a lista quando você fechar esta compra.</div>
+   <div class="card" style="overflow:hidden">${lt.map(t => `<div class="res" style="cursor:default"><div style="flex:1;min-width:0"><div class="nm">${esc(t.name)}</div><div class="q">${esc(t.aisle)}</div></div><button class="btn3 sm white" data-back="${t.id}" style="color:var(--ink);width:auto;padding:0 14px">Voltar agora</button><button class="ib" data-del="${t.id}" aria-label="Tirar ${esc(t.name)} da lista" style="color:#B3261E">✕</button></div>`).join('')}</div>
+   <button class="btn3 white" id="lt-x" style="color:var(--ink)">Fechar</button>`);
+  $('lt-x').onclick = closeSheet;
+  document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { const t = l.items.find(i => i.id === b.dataset.back); delete t.later; save(); SFX.add(); renderPe(); laterSheet() });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { l.items = l.items.filter(i => i.id !== b.dataset.del); save(); SFX.crumple(); renderPe(); laterSheet() });
+}
+
+/* ===== BUSCA ===== */
+const fold = s => [...String(s)].map(c => c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()[0] || c).join('');
+function hl(text, q) {
+  if (!q) return esc(text);
+  const i = fold(text).indexOf(q); if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+}
+function openSearch() { $('sq').value = ''; renderSearch(); setTimeout(() => $('sq').focus(), 250) }
+function renderSearch() {
+  const l = L(), raw = $('sq').value.trim(), q = fold(raw);
+  const mine = l.items.filter(i => !q || fold(i.name).includes(q) || fold(i.aisle).includes(q)).sort((a, b) => (a.on - b.on) || a.name.localeCompare(b.name, 'pt-BR'));
+  const have = new Set(l.items.map(i => norm(i.name)));
+  const usual = q ? Object.values(D.lastBought).filter(x => !have.has(norm(x.name)) && fold(x.name).includes(q)).sort((a, b) => (b.count || 1) - (a.count || 1)).slice(0, 8) : [];
+  const MN = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  let h = '';
+  if (mine.length) h += `<div class="sec">${q ? 'Na sua lista' : `Sua lista · ${mine.length} ${mine.length === 1 ? 'item' : 'itens'}`}</div><div class="card" style="overflow:hidden">${mine.map(t => `<div class="res" data-id="${t.id}">
+      ${t.later ? '<span aria-hidden="true" style="width:28px;text-align:center;font-size:18px">⏰</span>' : `<div class="box ${t.on ? 'on' : ''}" role="checkbox" aria-checked="${!!t.on}" aria-label="Marcar ${esc(t.name)}" data-tick="${t.id}">${t.on ? CHK.replace('width="26" height="26"', 'width="18" height="18"') : ''}</div>`}
+      <div style="flex:1;min-width:0"><div class="nm" style="${t.on ? 'text-decoration:line-through;color:var(--mut)' : ''}">${hl(t.name, q)}</div><div class="q">${t.later ? 'Para a próxima compra' : esc(t.aisle) + ' · ' + itemLine(t)}</div></div>
+      ${t.price && !t.later ? `<div style="font-weight:900;font-size:15px">${money(t.price)}</div>` : ''}</div>`).join('')}</div>`;
+  if (usual.length) h += `<div class="sec">Você costuma comprar</div><div class="card" style="overflow:hidden">${usual.map(x => { const d = new Date(x.t); return `<div class="res" style="cursor:default"><div style="flex:1;min-width:0"><div class="nm">${hl(x.name, q)}</div><div class="q">Última vez em ${MN[d.getMonth()]}${x.price ? ' · ' + money(x.price) : ''}</div></div><button class="plus" data-usual="${esc(x.name)}" aria-label="Adicionar ${esc(x.name)}">+</button></div>` }).join('')}</div>`;
+  if (raw && !l.items.some(i => norm(i.name) === norm(raw))) h += `<button class="dashed" id="s-new">+ Adicionar “${esc(raw)}” como novo item</button>`;
+  if (!h) h = `<div class="empty"><img src="img/sonolento.png" alt=""><div style="font-weight:800;color:var(--mut)">Sua lista está vazia. Digite o que procura para adicionar.</div></div>`;
+  $('sres').innerHTML = h;
+  $('sres').querySelectorAll('[data-tick]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); const t = l.items.find(i => i.id === b.dataset.tick); t.on = !t.on;
+    if (t.on) { combo++; D.coins++; SFX.pop(combo); buzz(10) } else { combo = 0; SFX.tuck(); buzz(5) }
+    save(); renderSearch(); if (t.on) checkGoal();
+  });
+  $('sres').querySelectorAll('.res[data-id]').forEach(r => r.onclick = () => { const t = l.items.find(i => i.id === r.dataset.id); if (t.later) { laterSheet(); return } curAisle = t.aisle; $('sq').blur(); go('cor') });
+  $('sres').querySelectorAll('[data-usual]').forEach(b => b.onclick = () => { const x = D.lastBought[norm(b.dataset.usual)]; addItem(x.name, x.qty || 1, x.aisle, x.price || 0); toast(`${esc(x.name)} adicionado em ${esc(x.aisle)}.`); renderSearch() });
+  const n = $('s-new'); if (n) n.onclick = () => { const { qty, name } = parseQuick(raw); const it = addItem(name, qty); if (it) toast(`${esc(it.name)} → ${esc(it.aisle)}`); $('sq').value = ''; renderSearch() };
+}
+$('sq').oninput = renderSearch;
+$('sq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n = $('s-new'); if (n) n.click() } };
+
+/* ===== BOAS-VINDAS ===== */
+let oiIndex = 0;
+const OI = [
+  { img: 'tomatinho', t: 'Oi! Eu sou o Tomatinho.', p: 'Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.' },
+  { img: 'animado', t: 'Sua lista vira um pé de tomate', p: 'Cada corredor do mercado é um tomate. Marcou tudo do corredor? Ele amadurece.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
+  { img: 'pensativo', t: 'Eu cuido da meta e da memória', p: 'Aviso quando a compra chega a 80% do valor que você quer gastar e lembro do que você costuma esquecer.', chips: [['R$ 812 de R$ 1.000', 'top:6%;right:-10%'], ['Faz 2 meses: leite?', 'bottom:8%;left:-10%']] },
+  { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['✓ Marco marcou arroz', 'top:10%;left:-12%']] },
+  { img: 'curioso', t: 'Como posso te chamar?', p: '', last: true }
+];
+function renderOi() {
+  const tr = $('oitrack');
+  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art"><img src="img/${s.img}.png" alt="">${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="${esc(D.settings.name)}" style="max-width:320px;text-align:center;font-size:18px">` : ''}</div>`).join('');
+  $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
+  tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
+  $('oiskip').onclick = () => oiGo(OI.length - 1);
+  setTimeout(() => { tr.scrollLeft = oiIndex * tr.clientWidth; oiFoot() }, 0);
+}
+function oiGo(i) { const tr = $('oitrack'); oiIndex = i; tr.scrollTo({ left: i * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); oiFoot() }
+function oiFoot() {
+  const last = oiIndex === OI.length - 1;
+  $('oidots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === oiIndex));
+  $('oiskip').style.visibility = last ? 'hidden' : 'visible';
+  $('oifoot').innerHTML = last
+    ? `<button class="btn3" id="oi-go">Começar minha lista</button>
+       <button class="btn3 white" id="oi-imp" style="color:var(--ink)">Tenho um backup</button>
+       ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.supabaseUrl ? `<div class="small">Já tenho conta · <button class="linkbtn" id="oi-in" style="padding:0;font-size:14px">Entrar</button></div>` : ''}`
+    : `<button class="btn3" id="oi-next">Continuar</button>`;
+  if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
+  const done = () => { const n = $('oi-name'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; D.onboarded = true; save(); ac(); SFX.fanfare(); go('pe') };
+  $('oi-go').onclick = () => { done(); setTimeout(() => $('qa').focus(), 400) };
+  $('oi-imp').onclick = () => { done(); setTimeout(menuSheet, 300) };
+  const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo pelo menu ☰.') }, 300) };
+}
+
 load(); sndIcons(); go('pe');
-if (!D.onboarded) setTimeout(onboarding, 400);
+if (!D.onboarded) go('oi');
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

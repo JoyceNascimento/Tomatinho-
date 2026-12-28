@@ -6,8 +6,8 @@ const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSessi
 let user = null, chan = null, attached = null, members = {}, busy = false, again = false;
 const me = () => user && user.id;
 const myName = () => D.settings.name || 'Alguém';
-const keyOf = i => JSON.stringify([i.name, i.qty || 1, i.unit || '', +i.price || 0, i.aisle, !!i.on]);
-const fromRow = (r, old) => ({ ...(old || {}), id: r.id, name: r.name, qty: r.qty, unit: r.unit, price: +r.price, aisle: r.aisle, on: r.on_cart, by: r.on_cart && r.checked_by && r.checked_by !== me() ? (r.checked_by_name || members[r.checked_by] || '') : '', at: old?.at || Date.now() });
+const keyOf = i => JSON.stringify([i.name, i.qty || 1, i.unit || '', +i.price || 0, i.aisle, !!i.on, !!i.later]);
+const fromRow = (r, old) => ({ ...(old || {}), id: r.id, name: r.name, qty: r.qty, unit: r.unit, price: +r.price, aisle: r.aisle, on: r.on_cart, later: !!r.later, by: r.on_cart && r.checked_by && r.checked_by !== me() ? (r.checked_by_name || members[r.checked_by] || '') : '', at: old?.at || Date.now() });
 const inviteUrl = id => location.origin + location.pathname + '?lista=' + id;
 const pendingInvite = () => new URLSearchParams(location.search).get('lista');
 
@@ -48,7 +48,7 @@ async function sync() {
     for (const i of l.items) {
       const k = keyOf(i); if (l.snap[i.id] === k) continue;
       const was = l.snap[i.id] ? JSON.parse(l.snap[i.id])[5] : false;
-      const row = { list_id: l.cloud, id: i.id, name: i.name, qty: i.qty || 1, unit: i.unit || '', price: +i.price || 0, aisle: i.aisle, on_cart: !!i.on, deleted: false, updated_by: me(), updated_at: new Date().toISOString() };
+      const row = { list_id: l.cloud, id: i.id, name: i.name, qty: i.qty || 1, unit: i.unit || '', price: +i.price || 0, aisle: i.aisle, on_cart: !!i.on, later: !!i.later, deleted: false, updated_by: me(), updated_at: new Date().toISOString() };
       if (i.on && !was) { row.checked_by = me(); row.checked_by_name = myName() }
       if (!i.on) { row.checked_by = null; row.checked_by_name = null }
       ups.push([row, i.id, k]);
@@ -151,6 +151,7 @@ async function leave() {
 
 /* ===== MENU ===== */
 window.Cloud = {
+  login() { loginSheet() },
   menu(box) {
     const l = L(), row = (id, t) => `<button class="row" id="${id}">${t}</button>`;
     box.innerHTML = `<div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!user ? row('cl-in', 'Entrar para compartilhar')
