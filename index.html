@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF7">
+<meta name="description" content="Tomatinho: sua lista de compras organizada por corredor, com meta de gastos e lembretes.">
+<title>Tomatinho</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="phone" id="app">
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- INÍCIO: PÉ DE TOMATE -->
+  <section class="screen" id="s-pe">
+    <div class="top">
+      <button class="pill" id="listpill" aria-label="Trocar de lista"></button>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="stat" style="color:#E0612F" title="Meses seguidos dentro da meta"><span aria-hidden="true">🔥</span><span id="streak">0</span></div>
+        <div class="stat" style="color:#C98A12" title="Tomatinhos"><span aria-hidden="true">🍅</span><span id="coins">0</span></div>
+        <button class="ib" id="menu" aria-label="Menu">☰</button>
+      </div>
+    </div>
+    <div class="card" style="margin:4px 16px 0;padding:12px 16px;display:flex;flex-direction:column;gap:8px;flex:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="lbl" style="color:#C2410C" id="prog"></div><div id="mini" style="display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><div><div style="font-weight:900;font-size:16px">Meta: <span id="goalv"></span></div><div style="font-weight:800;font-size:13px;color:var(--mut)" id="goals"></div></div>
+      <button class="ib" id="editgoal" style="font-size:12px;color:#C2410C">EDITAR</button></div>
+      <div class="meter goal" id="gm"><i></i></div>
+    </div>
+    <div class="scroll" id="pescroll"><div class="vine" id="vine"></div></div>
+    <div id="remindslot"></div>
+    <div style="padding:2px 16px 4px;display:flex;gap:8px;flex:none" id="finishrow"></div>
+    <form class="addbar" id="quickadd" autocomplete="off">
+      <input class="field" id="qa" placeholder="Adicionar item… ex.: 2 leite" aria-label="Adicionar item">
+      <button class="btn3" style="width:56px;flex:none" aria-label="Adicionar">+</button>
+    </form>
+  </section>
+
+  <!-- CORREDOR -->
+  <section class="screen off" id="s-cor">
+    <div class="top">
+      <button class="ib" id="back" aria-label="Voltar">←</button>
+      <div style="flex:1;font-weight:900;font-size:15px;color:var(--mut)">Pé de tomate</div>
+      <button class="ib" id="cmpbtn" style="font-size:12px;color:#2D7F93">COMPARAR</button>
+      <button class="ib snd" aria-label="Ligar ou desligar som"></button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;padding:6px 16px 12px;flex:none">
+      <div id="ctom"></div>
+      <div style="flex:1;min-width:0"><div class="h" style="font-size:26px" id="cname"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><div class="bar" style="flex:1;height:12px;background:#EFE8DC"><i id="cbar" style="width:0;background:var(--coral)"></i></div><div id="ccount" style="font-weight:900;font-size:13px;color:#C2410C"></div></div></div>
+    </div>
+    <div class="items" id="items"></div>
+    <div class="bag" id="bag">
+      <img src="img/sacola.png" id="bagimg" alt="">
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:900;font-size:16px" id="bagt"></div>
+        <div class="bar"><i id="bagbar"></i></div>
+        <div style="font-weight:700;font-size:13px;opacity:.8" id="bags"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARAR: PRIORIDADE -->
+  <section class="screen off" id="s-cmp1">
+    <div class="top"><button class="ib" id="cmpx" aria-label="Fechar">✕</button><div class="meter" style="flex:1;height:14px"><i style="width:33%"></i></div><div style="font-weight:900;color:var(--mut);font-size:14px">1/3</div></div>
+    <div class="scroll" style="padding:6px 16px;display:flex;flex-direction:column;gap:12px">
+      <div class="h" style="font-size:26px;line-height:1.15">O que importa mais na sua escolha?</div>
+      <div style="font-weight:700;font-size:15px;color:#7A6656;margin-top:-4px">O Tomatinho ajusta os destaques da comparação conforme sua prioridade.</div>
+      <div id="opts" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div style="display:flex;gap:10px;align-items:center"><img src="img/curioso.png" style="width:60px;height:60px" id="cmpm" alt=""><div class="bub" id="cmpsay" style="font-size:14px"></div></div>
+    </div>
+    <div style="padding:12px 16px 22px;border-top:2px solid var(--line);flex:none"><button class="btn3" id="cmpgo">Continuar</button></div>
+  </section>
+
+  <!-- COMPARAR: PRODUTOS -->
+  <section class="screen off" id="s-cmp2">
+    <div class="top"><button class="ib" id="cmpback1" aria-label="Voltar">←</button><div class="meter" style="flex:1;height:14px"><i style="width:66%"></i></div><div style="font-weight:900;color:var(--mut);font-size:14px">2/3</div></div>
+    <div class="scroll" style="padding:6px 16px;display:flex;flex-direction:column;gap:12px">
+      <div class="h" style="font-size:26px;line-height:1.15">Quais produtos?</div>
+      <div style="font-weight:700;font-size:14px;color:#7A6656;margin-top:-4px">Preencha preço e tamanho. Açúcar e ingredientes deixam a comparação mais esperta (estão no rótulo).</div>
+      <div id="prods" style="display:flex;flex-direction:column;gap:12px"></div>
+      <button class="btn3 white" id="addprod" style="flex:none">+ Mais um produto</button>
+    </div>
+    <div style="padding:12px 16px 22px;border-top:2px solid var(--line);flex:none"><button class="btn3" id="cmprun">Comparar</button></div>
+  </section>
+
+  <!-- COMPARAR: RESULTADO -->
+  <section class="screen off" id="s-cmp3">
+    <div class="top"><button class="ib" id="cmpback2" aria-label="Voltar">←</button><div class="meter" style="flex:1;height:14px"><i style="width:100%"></i></div><div style="font-weight:900;color:var(--mut);font-size:14px">3/3</div></div>
+    <div class="scroll" style="padding:6px 16px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="h" style="font-size:26px">Qual leva?</div><div class="lbl" id="cmpprio" style="color:#2D7F93"></div></div>
+      <div class="duel" id="duel" style="margin-top:8px"></div>
+      <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px" id="reasons"></div>
+      <div style="display:flex;gap:10px;align-items:center"><img src="img/pensativo.png" style="width:60px;height:60px" alt=""><div class="bub" id="cmpverdict" style="font-size:14px;border-color:var(--line);box-shadow:0 4px 0 var(--line)"></div></div>
+    </div>
+    <div style="padding:10px 16px 22px;display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn3 green" id="take">Levar este</button><button class="btn3 ghost" id="cmpprio2">Mudar prioridade</button></div>
+  </section>
+
+  <!-- FIM -->
+  <section class="screen off fim" id="s-fim">
+    <div class="bagstage" id="stage"><img src="img/sacola.png" id="fimimg" alt=""></div>
+    <div class="h reveal" style="font-size:30px;color:var(--red)" id="fimt">Compra concluída!</div>
+    <div class="reveal" style="font-weight:800;font-size:16px;color:#7A6656;line-height:1.4" id="fimmsg"></div>
+    <div class="tiles">
+      <div class="tile" style="border-color:#E0A93A;background:#E0A93A"><b>TOMATINHOS</b><span style="color:#B07A12" id="t1">+0</span></div>
+      <div class="tile" style="border-color:#3E9B6A;background:#3E9B6A"><b id="t2l">ECONOMIA</b><span style="color:#3E9B6A" id="t2">R$ 0</span></div>
+      <div class="tile" style="border-color:#61C4DB;background:#61C4DB"><b>ITENS</b><span style="color:#2D7F93" id="t3">0</span></div>
+    </div>
+    <div style="width:100%;margin-top:18px" class="reveal" id="fimbtn"><button class="btn3" id="again">Voltar para a lista</button></div>
+  </section>
+
+  <div class="sheetbg" id="sheetbg"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
