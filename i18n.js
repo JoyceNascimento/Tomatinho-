@@ -145,6 +145,10 @@
     ['Escrevo aqui mesmo', 'I write it right here', 'La escribo aquí'],
     ['Recomeçar do zero', 'Start over', 'Empezar de cero'], ['Apaga as listas deste aparelho e mostra as boas-vindas', 'Deletes the lists on this device and shows the welcome', 'Borra las listas de este aparato y muestra la bienvenida'],
     ['Apagar todas as listas deste aparelho e começar de novo? Não dá para desfazer.', "Delete all lists on this device and start over? This can't be undone.", '¿Borrar todas las listas de este aparato y empezar de nuevo? No se puede deshacer.'],
+    ['Compare antes de levar', 'Compare before you buy', 'Compara antes de llevar'], ['Escaneie o código de barras de dois produtos e eu mostro qual vale mais a pena: preço, açúcar e ingredientes.', "Scan the barcodes of two products and I'll show which is worth it: price, sugar and ingredients.", 'Escanea el código de barras de dos productos y te muestro cuál conviene: precio, azúcar e ingredientes.'],
+    ['★ Melhor custo-benefício', '★ Best value', '★ Mejor relación precio-calidad'], ['3× menos açúcar', '3× less sugar', '3× menos azúcar'],
+    ['Veja para onde vai seu dinheiro', 'See where your money goes', 'Mira a dónde va tu dinero'], ['Acompanhe quanto você gasta por mês e o que mais compra.', 'Track how much you spend each month and what you buy most.', 'Sigue cuánto gastas por mes y qué compras más.'],
+    ['Dezembro: R$ 386', 'December: R$ 386', 'Diciembre: R$ 386'], ['Leite · 5 vezes', 'Milk · 5 times', 'Leche · 5 veces'],
     ['🥬 Hortifrúti', '🥬 Produce', '🥬 Verduras'], ['🧀 Laticínios', '🧀 Dairy', '🧀 Lácteos'], ['✓ Marco marcou arroz', '✓ Marco checked rice', '✓ Marco marcó arroz'], ['R$ 812 de R$ 1.000', 'R$ 812 of R$ 1,000', 'R$ 812 de R$ 1.000'], ['Faz 2 meses: leite?', '2 months: milk?', 'Hace 2 meses: ¿leche?'],
   ];
   const MON = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] };

@@ -880,11 +880,13 @@ const OI = [
   { img: 'animado', t: 'Sua lista, por corredor', p: 'Escreva do seu jeito. Eu separo cada item pelo corredor do mercado.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
   { img: 'pensativo', t: 'Eu cuido da meta e da memória', p: 'Aviso quando a compra chega a 80% do valor que você quer gastar e lembro do que você costuma esquecer.', chips: [['R$ 812 de R$ 1.000', 'top:6%;right:-10%'], ['Faz 2 meses: leite?', 'bottom:8%;left:-10%']] },
   { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['✓ Marco marcou arroz', 'top:10%;left:-12%']] },
-  { img: 'curioso', t: 'Como posso te chamar?', p: '', last: true }
+  { img: 'curioso', t: 'Compare antes de levar', p: 'Escaneie o código de barras de dois produtos e eu mostro qual vale mais a pena: preço, açúcar e ingredientes.', chips: [['★ Melhor custo-benefício', 'top:8%;right:-10%'], ['3× menos açúcar', 'bottom:10%;left:-8%']] },
+  { img: 'tomatinho', t: 'Veja para onde vai seu dinheiro', p: 'Acompanhe quanto você gasta por mês e o que mais compra.', chips: [['Dezembro: R$ 386', 'top:8%;left:-8%'], ['Leite · 5 vezes', 'bottom:10%;right:-8%']] },
+  { img: 'curioso', rig: true, t: 'Como posso te chamar?', p: '', last: true }
 ];
 function renderOi() {
   const tr = $('oitrack');
-  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art"><img src="img/${s.img}.png" alt="">${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="${esc(D.settings.name)}" style="max-width:320px;text-align:center;font-size:18px">` : ''}</div>`).join('');
+  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig') : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="${esc(D.settings.name)}" style="max-width:320px;text-align:center;font-size:18px">` : ''}</div>`).join('');
   $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
   tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
   $('oiskip').onclick = () => oiGo(OI.length - 1);
@@ -895,6 +897,7 @@ function renderOi() {
 function oiGo(i) { const tr = $('oitrack'); oiIndex = i; tr.scrollTo({ left: i * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); oiFoot() }
 function oiFoot() {
   const last = oiIndex === OI.length - 1;
+  if (last) { const r = $('oirig'); if (r && !r.dataset.w) { r.dataset.w = 1; restart(r, 'wave') } }
   $('oidots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === oiIndex));
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
