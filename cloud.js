@@ -184,9 +184,10 @@ async function afterLogin() {
 }
 const { data: s0 } = await sb.auth.getSession();
 user = s0.session ? s0.session.user : null;
+if (user) enteredByLogin(user.email);
 sb.auth.onAuthStateChange((ev, s) => {
   const was = user && user.id; user = s ? s.user : null;
-  if (user && user.id !== was) { toast('Pronto, você entrou!'); setTimeout(afterLogin, 0) }
+  if (user && user.id !== was) { enteredByLogin(user.email); toast('Pronto, você entrou!'); setTimeout(afterLogin, 0) }
 });
 if (user) afterLogin();
 else if (pendingInvite()) { const wait = setInterval(() => { if (D.onboarded && !$('sheet').classList.contains('show')) { clearInterval(wait); loginSheet('Entrar na lista compartilhada') } }, 400) }

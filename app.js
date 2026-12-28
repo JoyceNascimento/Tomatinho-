@@ -2,9 +2,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.11';
+const APP_VERSION = '6.12';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
+function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
 const isOnb = () => D && D.onboarded && D.onb === ONB;
 const money = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -937,15 +938,13 @@ function oiFoot() {
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
     ? `<button class="btn3" id="oi-go">Continuar</button>
-       <button class="btn3 white" id="oi-imp" style="color:var(--ink)">Tenho um backup</button>
-       ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.supabaseUrl ? `<div class="small">Já tenho conta · <button class="linkbtn" id="oi-in" style="padding:0;font-size:14px">Entrar</button></div>` : ''}`
+       <button class="btn3 white" id="oi-in">Já tenho conta · Entrar com e-mail</button>`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
   const chk = () => { const b = $('oi-go'); if (b) b.disabled = !($('oi-name').value.trim() && okMail($('oi-mail').value)) }; $('oi-name').oninput = chk; $('oi-mail').oninput = chk; chk();
   $('oi-go').onclick = () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Criar lista para começar.', 3600), 900) };
-  $('oi-imp').onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('perfil') };
-  const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
+  $('oi-in').onclick = () => { ac(); SFX.plink(); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
 }
 
 load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
