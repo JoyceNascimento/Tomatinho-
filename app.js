@@ -123,10 +123,11 @@ SFX.eraser = () => {
   for (let i = 0; i < ch.length; i++) { const p = i / ch.length; ch[i] = (Math.random() * 2 - 1) * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p * .4) }
   const s = a.createBufferSource(); s.buffer = b; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .8; const g = a.createGain(); g.gain.value = .45; s.connect(bp).connect(g).connect(a.destination); s.start(t);
 };
-SFX.hello = () => { // "o-ôi!" + arpejo alegre de abertura
-  tone(523, .16, { type: 'triangle', vol: .14, to: 659 }); tone(784, .22, { type: 'triangle', vol: .15, at: .17, to: 880 });
-  [1047, 1319, 1568].forEach((f, i) => tone(f, .3, { type: 'sine', vol: .07, at: .42 + i * .07 }));
-  tone(2093, .45, { vol: .035, at: .66 });
+SFX.hello = () => { // som fofo de entrada: "blup" + "pi-pi!" + brilhinho
+  tone(280, .14, { vol: .16, to: 820 });
+  tone(1319, .22, { vol: .13, at: .16 }); tone(659, .2, { type: 'triangle', vol: .04, at: .16 });
+  tone(1760, .3, { vol: .13, at: .29 }); tone(880, .26, { type: 'triangle', vol: .04, at: .29 });
+  tone(2637, .25, { vol: .035, at: .46 }); tone(3136, .3, { vol: .03, at: .53 });
 };
 
 /* ===== ÍCONES DE CORREDOR ===== */
@@ -147,7 +148,8 @@ const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"
 const ico = (c, k) => `<div class="ico ${c}">${svgI(k)}</div>`;
 const aisleIco = a => ico(...(AIS[a] || AIS.Outros));
 const CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const RIG = (id = '') => `<div class="rig" ${id ? `id="${id}"` : ''} role="img" aria-label="Tomatinho dando tchau"><img class="arm" src="img/oi-braco.png" alt=""><img class="body" src="img/oi-corpo.png" alt=""></div>`;
+const ARM = `<svg class="arm" viewBox="0 0 480 480" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><g stroke="#2E2019" fill="#2E2019"><path d="M392 318 L398 372" stroke-width="31" fill="none"/><circle cx="399" cy="382" r="17" stroke-width="5"/><path d="M387 390 l-6 10 M397 396 l-1 12 M408 392 l5 10 M413 376 l10 -4" stroke-width="13" fill="none"/></g><g stroke="#D84C33" fill="#D84C33"><path d="M392 318 L398 372" stroke-width="21" fill="none"/><circle cx="399" cy="382" r="14.5" stroke-width="0"/><path d="M387 390 l-6 10 M397 396 l-1 12 M408 392 l5 10 M413 376 l10 -4" stroke-width="5" fill="none"/></g><path d="M396 330 L400 368" stroke="#E86A4E" stroke-width="5" fill="none" opacity=".7"/></g></svg>`;
+const RIG = (id = '') => `<div class="rig" ${id ? `id="${id}"` : ''} role="img" aria-label="Tomatinho dando tchau">${ARM}<img class="body" src="img/oi-corpo.png" alt=""></div>`;
 const plural = (n, a, b) => n === 1 ? a : b;
 const MONL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MONS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
