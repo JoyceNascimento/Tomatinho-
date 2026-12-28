@@ -2,8 +2,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.9';
-const ONB = 7; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
+const APP_VERSION = '6.10';
+const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 const isOnb = () => D && D.onboarded && D.onb === ONB;
 const money = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -85,12 +85,13 @@ function load() {
   try { D = JSON.parse(localStorage.getItem(KEY)) } catch (e) { D = null }
   if (!D || D.v !== 3) D = blank();
   D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings);
-  if (!D.lists.length) { const l = newList('Compras do mês'); D.active = l.id }
 }
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { toast('Não consegui salvar neste aparelho.') } }
 let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { saveLocal(); if (window.cloudSync) window.cloudSync() }, 120) }
 function newList(name) { const l = { id: uid(), name, goal: 0, items: [], created: Date.now() }; D.lists.push(l); return l }
-const L = () => D.lists.find(l => l.id === D.active) || D.lists[0];
+const L = () => D.lists.find(l => l.id === D.active) || D.lists[0] || null;
+const LL = () => L() || { id: null, name: '', goal: 0, items: [] };
+function ensureList() { if (!L()) { const l = newList('Compras do mês'); D.active = l.id; save() } return L() }
 const aislesOf = l => AISLES.filter(a => l.items.some(i => i.aisle === a && !i.later));
 const itemsOf = (l, a) => l.items.filter(i => i.aisle === a && !i.later);
 const spentOf = l => l.items.filter(i => i.on).reduce((s, i) => s + (+i.price || 0), 0);
@@ -196,6 +197,7 @@ document.querySelectorAll('.avbtn').forEach(b => b.onclick = () => { SFX.whoosh(
 
 /* ===== INÍCIO ===== */
 function renderInicio() {
+  if (!L()) return renderInicioVazio();
   const l = L(), act = l.items.filter(i => !i.later), n = act.length, d = act.filter(i => i.on).length, hr = new Date().getHours(), nm = D.settings.name;
   $('i-list').innerHTML = `${svgI('cart').replace('<svg', '<svg width="20" height="20" style="fill:none;stroke:var(--red);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span style="overflow:hidden;text-overflow:ellipsis">${esc(l.name)}</span>`;
   $('i-pts').innerHTML = `${MINI.replace('width="26" height="26"', 'width="20" height="20"')} ${D.coins}`;
@@ -224,6 +226,15 @@ function renderInicio() {
   delete $('remindslot').dataset.k; renderReminder();
 }
 $('i-list').onclick = () => { SFX.whoosh(); go('listas') };
+function renderInicioVazio() {
+  const nm = D.settings.name, hr = new Date().getHours();
+  $('i-list').innerHTML = `${svgI('cart').replace('<svg', '<svg width="20" height="20" style="fill:none;stroke:var(--red);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span>Minhas listas</span>`;
+  $('i-pts').innerHTML = `${MINI.replace('width="26" height="26"', 'width="20" height="20"')} ${D.coins}`;
+  $('i-body').innerHTML = `<div class="i-hi">${(hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite') + (nm ? ', ' + esc(nm) : '')}</div><div class="help">Vamos começar pela sua primeira lista?</div>
+    <div class="hero yel" style="margin-top:18px"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><div style="font-weight:900;font-size:24px">Sua primeira lista</div><div style="font-weight:700;font-size:15px">Do jeito que você já faz: copiando, fotografando ou escrevendo.</div><button class="btn3" id="i-new" style="width:auto;align-self:flex-start;padding:0 22px;margin-top:6px">Criar lista</button></div>${RIG('i-rig')}</div>`;
+  $('i-new').onclick = createListSheet;
+  $('i-rig').onclick = () => { restart($('i-rig'), 'wave'); SFX.hello(); buzz(8) };
+}
 
 /* ===== LISTA POR CORREDOR ===== */
 const OPEN = {};
@@ -239,6 +250,7 @@ function updListaHead() {
 }
 function aisleSub(l, a) { const it = itemsOf(l, a), d = it.filter(i => i.on).length; return d === it.length ? 'Tudo no carrinho' : `${d} de ${it.length} no carrinho` }
 function renderLista(focusId) {
+  if (!L()) { go('listas'); return }
   const l = L(); $('l-name').textContent = l.name; renderPeople();
   const act = l.items.filter(i => !i.later), n = act.length, as = aislesOf(l); OPEN[l.id] = OPEN[l.id] || {};
   const op = OPEN[l.id], firstOpen = as.find(a => !itemsOf(l, a).every(i => i.on));
@@ -295,6 +307,7 @@ $('l-back').onclick = () => { SFX.whoosh(); go('listas') };
 function renderListas() {
   const mk = monthKey(), hs = D.history.filter(h => h.month === mk), spent = hs.reduce((a, h) => a + h.total, 0), cols = ['yel', 'pch', 'grn', 'blu', 'lil'];
   let h = `<div class="help" style="margin:-4px 2px 16px">${hs.length ? `Em ${MONL[new Date().getMonth()]} você gastou ${money(spent)} em ${hs.length} ${plural(hs.length, 'compra', 'compras')}.` : 'Toque numa lista para abrir. Segure para ver mais opções.'}</div><div class="card list">`;
+  if (!D.lists.length) { $('lbody').innerHTML = `<div class="empty"><img src="img/curioso.png" alt=""><div class="h1">Nenhuma lista ainda</div><div class="help">Crie a primeira do jeito que você já faz.</div></div><button class="btn3" id="newlistbtn">Criar lista</button>`; $('newlistbtn').onclick = createListSheet; return }
   h += D.lists.map((l, i) => {
     const act = l.items.filter(x => !x.later), n = act.length, d = act.filter(x => x.on).length, fa = aislesOf(l)[0];
     return `<div class="row" data-l="${l.id}" role="button" tabindex="0">${fa ? ico(cols[i % 5], (AIS[fa] || AIS.Outros)[1]) : ico(cols[i % 5], 'cart')}<div class="tx"><div class="t1">${esc(l.name)}</div><div class="t2">${n ? `${n} ${plural(n, 'item', 'itens')} · ${d} no carrinho` : 'Lista vazia'}${l.cloud ? ' · compartilhada' : ''}</div></div>${l.id === D.active ? '<span class="chip on" style="height:30px;font-size:13px;padding:0 12px;box-shadow:none">Em uso</span>' : ''}<button class="more" data-lm="${l.id}" aria-label="Opções de ${esc(l.name)}" style="width:36px;height:36px;border:none;background:none;color:#B9AA9C;font-weight:900;font-size:18px">···</button></div>`;
@@ -343,9 +356,10 @@ function pasteSheet(name) {
 
 /* ===== MEMBROS ===== */
 function renderMembros() {
-  const l = L(), p = peopleOf(l), me = D.settings.name || I18N.t('Você');
+  const l = LL(), p = peopleOf(l), me = D.settings.name || I18N.t('Você');
   const ppl = p.length ? p : [me];
   let h = `<div class="hero blue"><div style="flex:1;min-width:0"><div class="h1" style="font-size:22px">Compre junto, em tempo real</div><div style="font-weight:700;font-size:14px;line-height:1.45;margin-top:6px;opacity:.8">Quem está na lista vê na hora o que você marcou.</div></div><img src="img/sacola.png" alt="" style="width:96px;height:96px;flex:none;margin:-10px -6px -14px 0"></div>`;
+  if (!l.id) { $('mbody').innerHTML = h + `<div class="help" style="margin:18px 4px">Crie uma lista para convidar alguém.</div><button class="btn3" id="mb-new">Criar lista</button>`; $('mb-new').onclick = createListSheet; return }
   h += `<div class="sech">Na lista “${esc(l.name)}”</div><div class="card list">${ppl.map((n, i) => `<div class="row"><div class="av" style="background:${AVC[i % AVC.length]}">${esc((n || '?').trim()[0] || '?').toUpperCase()}</div><div class="tx"><div class="t1">${esc(n)}</div><div class="t2">${i === 0 && !p.length ? 'Só você por enquanto' : l.cloud ? 'Na lista' : ''}</div></div></div>`).join('')}</div>`;
   h += `<button class="btn3" id="mb-inv" style="margin-top:16px">Convidar pessoa</button>`;
   const feed = l.items.filter(i => i.on && i.by).slice(-8).reverse();
@@ -451,6 +465,7 @@ function goalSheet() {
 }
 /* ===== LEMBRETES (itens esquecidos) ===== */
 function reminderCandidate() {
+  if (!L()) return null;
   const l = L(), have = new Set(l.items.map(i => norm(i.name))), now = Date.now(), mk = monthKey();
   const cands = Object.entries(D.lastBought).map(([k, v]) => ({ k, ...v })).filter(x => !have.has(x.k) && now - x.t >= 55 * DAY && D.reminders.snooze[x.k] !== mk && (x.count || 1) >= 1);
   cands.sort((a, b) => (b.count || 1) - (a.count || 1) || a.t - b.t);
@@ -473,7 +488,7 @@ function renderReminder() {
 }
 /* ===== ITENS ===== */
 function addItem(name, qty = 1, aisle, price = 0) {
-  const l = L(); name = name.trim(); if (!name) return;
+  const l = ensureList(); name = name.trim(); if (!name) return;
   const ex = l.items.find(i => norm(i.name) === norm(name));
   if (ex) { ex.qty = (ex.qty || 1) + qty; save(); SFX.pop(2); return ex }
   const known = D.lastBought[norm(name)];
@@ -679,7 +694,7 @@ $('cmpback2').onclick = () => go('cmp2'); $('cmpprio2').onclick = () => go('cmp1
 $('addprod').onclick = () => { CMP.prods.push(blankProd()); renderCmp2(); SFX.plink() };
 $('cmprun').onclick = () => { if (scoreCmp().length < 2) { toast('Escaneie 2 produtos e coloque o preço de cada um.'); SFX.tuck(); return } go('cmp3') };
 $('take').onclick = () => {
-  const w = CMP.winner, l = L(); if (!w) return;
+  const w = CMP.winner, l = ensureList(); if (!w) return;
   const ex = CMP.from && l.items.find(i => i.id === CMP.from);
   if (ex) { ex.name = w.name; ex.price = Math.round(w.pr * (ex.qty || 1) * 100) / 100 } else addItem(w.name, 1, guessAisle(w.name), w.pr);
   save(); SFX.add(); buzz(10); toast(`${esc(w.name)} na lista!`); go('lista');
@@ -760,7 +775,7 @@ function renderPeople() {
   $('pplbtn').onclick = invite;
 }
 function invite() {
-  SFX.tap();
+  SFX.tap(); ensureList();
   if (window.Cloud && window.Cloud.invite) return window.Cloud.invite();
   if (window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.supabaseUrl) toast('Conectando… tente de novo em alguns segundos.');
   else toast('A lista compartilhada não está ligada neste app.');
@@ -914,11 +929,11 @@ function oiFoot() {
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
   const chk = () => { const b = $('oi-go'); if (b) b.disabled = !($('oi-name').value.trim() && okMail($('oi-mail').value)) }; $('oi-name').oninput = chk; $('oi-mail').oninput = chk; chk();
-  $('oi-go').onclick = () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Adicionar itens para começar.', 3600), 900) };
+  $('oi-go').onclick = () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Criar lista para começar.', 3600), 900) };
   $('oi-imp').onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('perfil') };
   const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
 }
 
-load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (D.onb !== ONB) { D.settings.name = ''; D.settings.email = ''; D.onboarded = false; save(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
+load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
