@@ -149,6 +149,7 @@
     ['★ Melhor custo-benefício', '★ Best value', '★ Mejor relación precio-calidad'], ['3× menos açúcar', '3× less sugar', '3× menos azúcar'],
     ['Veja para onde vai seu dinheiro', 'See where your money goes', 'Mira a dónde va tu dinero'], ['Acompanhe quanto você gasta por mês e o que mais compra.', 'Track how much you spend each month and what you buy most.', 'Sigue cuánto gastas por mes y qué compras más.'],
     ['Dezembro: R$ 386', 'December: R$ 386', 'Diciembre: R$ 386'], ['Leite · 5 vezes', 'Milk · 5 times', 'Leche · 5 veces'],
+    ['Seu e-mail', 'Your email', 'Tu correo'], ['Seu e-mail fica salvo para você entrar e compartilhar listas depois.', 'Your email is saved so you can sign in and share lists later.', 'Tu correo queda guardado para entrar y compartir listas después.'], ['Confira o e-mail.', 'Check the email.', 'Revisa el correo.'], ['E-mail salvo.', 'Email saved.', 'Correo guardado.'],
     ['🥬 Hortifrúti', '🥬 Produce', '🥬 Verduras'], ['🧀 Laticínios', '🧀 Dairy', '🧀 Lácteos'], ['✓ Marco marcou arroz', '✓ Marco checked rice', '✓ Marco marcó arroz'], ['R$ 812 de R$ 1.000', 'R$ 812 of R$ 1,000', 'R$ 812 de R$ 1.000'], ['Faz 2 meses: leite?', '2 months: milk?', 'Hace 2 meses: ¿leche?'],
   ];
   const MON = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] };

@@ -2,8 +2,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.6';
+const APP_VERSION = '6.7';
 const ONB = 6; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
+const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 const isOnb = () => D && D.onboarded && D.onb === ONB;
 const money = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -374,14 +375,15 @@ function renderInsights() {
 function renderPerfil() {
   const s = D.settings, sw = (id, on, t) => `<button class="row" id="${id}" role="switch" aria-checked="${!!on}"><div class="tx"><div class="t1">${t}</div></div><span class="sw ${on ? 'on' : ''}"></span></button>`;
   const seg = (attr, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"></div></div>
+  $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"><input class="field" id="pf-mail" type="email" inputmode="email" value="${esc(s.email || '')}" placeholder="Seu e-mail" autocomplete="email" style="margin-top:8px"></div></div>
     <div class="premium"><img src="img/animado.png" alt="" style="width:64px;height:64px;flex:none"><div style="flex:1"><div style="font-weight:900;font-size:17px">Tomatinho Premium</div><div class="help" style="font-size:13px;margin-top:4px">Listas ilimitadas, lista compartilhada, comparador sem limite e insights completos.</div></div><span class="tag" style="background:#FFE7A3;color:#7A4E07">Em breve</span></div>
     <div class="sech">Preferências</div><div class="card list">${sw('t-snd', s.sound, 'Sons')}${sw('t-vib', s.vibrate, 'Vibração')}${sw('t-cb', s.cb, 'Modo daltônico')}
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
-    <div class="card list" style="margin-top:12px"><button class="row" id="replay">${ico('yel', 'star')}<div class="tx"><div class="t1">Ver a apresentação</div></div>${CHEV}</button><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset" style="color:var(--red)">${ico('pch', 'spark')}<div class="tx"><div class="t1" style="color:var(--red)">Recomeçar do zero</div><div class="t2">Apaga as listas deste aparelho e mostra as boas-vindas</div></div></button></div>
+    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset" style="color:var(--red)">${ico('pch', 'spark')}<div class="tx"><div class="t1" style="color:var(--red)">Recomeçar do zero</div><div class="t2">Apaga as listas deste aparelho e mostra as boas-vindas</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Suas listas ficam neste aparelho. Use o backup para passar para outro celular.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7" id="vtag2">Versão ${APP_VERSION}</div>`;
+  $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('Confira o e-mail.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
   $('pf-name').onchange = e => { D.settings.name = e.target.value.trim(); save(); setAv(); renderPerfil() };
   if (window.Cloud) window.Cloud.menu($('cloudbox'));
   $('t-snd').onclick = () => { D.settings.sound = !D.settings.sound; save(); if (D.settings.sound) { ac(); SFX.plink() } renderPerfil() };
@@ -389,7 +391,6 @@ function renderPerfil() {
   $('t-cb').onclick = () => { D.settings.cb = !D.settings.cb; save(); applyTheme(); SFX.plink(); renderPerfil() };
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
-  $('replay').onclick = () => { oiIndex = 0; go('oi') };
   $('reset').onclick = () => { if (!confirm(I18N.t('Apagar todas as listas deste aparelho e começar de novo? Não dá para desfazer.'))) return; try { localStorage.removeItem(KEY) } catch (e) { } location.reload() };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
   $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm(I18N.t('Restaurar este backup? Ele substitui os dados deste aparelho.'))) return; D = d; D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings); save(); setAv(); go('inicio'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
@@ -891,7 +892,7 @@ const OI = [
 ];
 function renderOi() {
   const tr = $('oitrack');
-  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig' + i) : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="" style="max-width:320px;text-align:center;font-size:18px">` : ''}</div>`).join('');
+  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig' + i) : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px"><input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="" style="text-align:center;font-size:18px"><input class="field" id="oi-mail" type="email" inputmode="email" placeholder="Seu e-mail" autocomplete="email" value="" style="text-align:center;font-size:16px"><div style="font-weight:700;font-size:13px;color:var(--mut);line-height:1.4">Seu e-mail fica salvo para você entrar e compartilhar listas depois.</div></div>` : ''}</div>`).join('');
   $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
   tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
   $('oiskip').onclick = () => oiGo(OI.length - 1);
@@ -911,7 +912,8 @@ function oiFoot() {
        ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.supabaseUrl ? `<div class="small">Já tenho conta · <button class="linkbtn" id="oi-in" style="padding:0;font-size:14px">Entrar</button></div>` : ''}`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
-  const done = () => { const n = $('oi-name'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; save(); setAv(); ac(); SFX.plink() };
+  const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
+  const chk = () => { const b = $('oi-go'); if (b) b.disabled = !($('oi-name').value.trim() && okMail($('oi-mail').value)) }; $('oi-name').oninput = chk; $('oi-mail').oninput = chk; chk();
   $('oi-go').onclick = () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Adicionar itens para começar.', 3600), 900) };
   $('oi-imp').onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('perfil') };
   const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
