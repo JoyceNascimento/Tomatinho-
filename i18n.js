@@ -143,6 +143,8 @@
     ['Copio de outro lugar', 'I copy it from somewhere', 'La copio de otro lado'], ['Cole do WhatsApp, das notas ou de onde for', 'Paste from WhatsApp, notes or anywhere', 'Pega de WhatsApp, notas o donde sea'],
     ['Anoto no papel', 'I write it on paper', 'La anoto en papel'], ['Tire uma foto e eu leio para você', "Take a photo and I'll read it for you", 'Toma una foto y la leo por ti'],
     ['Escrevo aqui mesmo', 'I write it right here', 'La escribo aquí'],
+    ['Recomeçar do zero', 'Start over', 'Empezar de cero'], ['Apaga as listas deste aparelho e mostra as boas-vindas', 'Deletes the lists on this device and shows the welcome', 'Borra las listas de este aparato y muestra la bienvenida'],
+    ['Apagar todas as listas deste aparelho e começar de novo? Não dá para desfazer.', "Delete all lists on this device and start over? This can't be undone.", '¿Borrar todas las listas de este aparato y empezar de nuevo? No se puede deshacer.'],
     ['🥬 Hortifrúti', '🥬 Produce', '🥬 Verduras'], ['🧀 Laticínios', '🧀 Dairy', '🧀 Lácteos'], ['✓ Marco marcou arroz', '✓ Marco checked rice', '✓ Marco marcó arroz'], ['R$ 812 de R$ 1.000', 'R$ 812 of R$ 1,000', 'R$ 812 de R$ 1.000'], ['Faz 2 meses: leite?', '2 months: milk?', 'Hace 2 meses: ¿leche?'],
   ];
   const MON = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] };
