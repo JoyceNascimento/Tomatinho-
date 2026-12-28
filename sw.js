@@ -1,7 +1,7 @@
 // Funciona sem internet: guarda os arquivos do app no aparelho.
-const CACHE = 'tomatinho-v3-5';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'cloud.js', 'manifest.json',
-  'img/tomatinho.svg', 'img/curioso.svg', 'img/pensativo.svg', 'img/animado.svg', 'img/sacola.svg', 'img/sonolento.svg', 'img/feliz.svg',
+const CACHE = 'tomatinho-v3-7';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'config.js', 'cloud.js', 'manifest.json',
+  'img/tomatinho.png', 'img/curioso.png', 'img/pensativo.png', 'img/animado.png', 'img/sacola.png', 'img/sonolento.png', 'img/animado.png',
   'img/icon-192.png', 'img/icon-512.png', 'img/favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting() });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim() });

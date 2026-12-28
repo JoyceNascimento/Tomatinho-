@@ -50,15 +50,15 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ===== DADOS ===== */
 const AISLES = ['Hortifrúti', 'Padaria', 'Laticínios', 'Carnes', 'Mercearia', 'Congelados', 'Bebidas', 'Limpeza', 'Higiene', 'Outros'];
 const GUESS = [
-  ['Hortifrúti', 'tomate alface cebola alho batata cenoura banana maca laranja limao abacate mamao manga uva morango brocolis couve repolho pepino abobrinha pimentao cheiro verde salsinha cebolinha mandioca beterraba chuchu fruta verdura legume alho-poro alho poro'],
-  ['Padaria', 'pao bisnaguinha bolo torrada broa rosca croissant'],
-  ['Laticínios', 'leite queijo iogurte manteiga requeijao creme de leite nata margarina coalhada ricota mussarela muçarela'],
-  ['Carnes', 'carne frango peixe linguica salsicha bacon presunto peito file bife costela picanha moida patinho alcatra ovo ovos'],
-  ['Congelados', 'congelado sorvete lasanha pizza hamburguer nuggets polpa'],
-  ['Bebidas', 'agua refrigerante suco cerveja vinho cafe cha energetico'],
-  ['Limpeza', 'detergente sabao amaciante desinfetante agua sanitaria esponja limpa aluminio multiuso alcool saco de lixo saco lixo vassoura pano'],
-  ['Higiene', 'papel higienico shampoo condicionador sabonete pasta de dente escova desodorante absorvente fio dental algodao'],
-  ['Mercearia', 'arroz feijao macarrao farinha acucar sal oleo azeite molho extrato atum sardinha biscoito bolacha cereal aveia granola tempero fermento milho ervilha leite condensado chocolate achocolatado cafe em po saco de legumes']
+  ['Hortifrúti', 'tomato lettuce onion garlic potato carrot apple orange lemon avocado grape strawberry lechuga cebolla ajo papa zanahoria platano manzana naranja palta aguacate fresa tomate alface cebola alho batata cenoura banana maca laranja limao abacate mamao manga uva morango brocolis couve repolho pepino abobrinha pimentao cheiro verde salsinha cebolinha mandioca beterraba chuchu fruta verdura legume alho-poro alho poro'],
+  ['Padaria', 'bread toast bagel pan tostada pao bisnaguinha bolo torrada broa rosca croissant'],
+  ['Laticínios', 'milk cheese yogurt butter cream leche queso yogur mantequilla manteca crema leite queijo iogurte manteiga requeijao creme de leite nata margarina coalhada ricota mussarela muçarela'],
+  ['Carnes', 'chicken beef pork fish sausage ham egg eggs pollo cerdo pescado jamon huevo huevos carne frango peixe linguica salsicha bacon presunto peito file bife costela picanha moida patinho alcatra ovo ovos'],
+  ['Congelados', 'frozen ice cream helado congelado sorvete lasanha pizza hamburguer nuggets polpa'],
+  ['Bebidas', 'water soda juice beer wine coffee tea gaseosa jugo cerveza vino agua refrigerante suco cerveja vinho cafe cha energetico'],
+  ['Limpeza', 'detergent soap bleach sponge jabon lavandina esponja detergente sabao amaciante desinfetante agua sanitaria esponja limpa aluminio multiuso alcool saco de lixo saco lixo vassoura pano'],
+  ['Higiene', 'toilet paper toothpaste deodorant pasta dental desodorante papel higienico shampoo condicionador sabonete pasta de dente escova desodorante absorvente fio dental algodao'],
+  ['Mercearia', 'rice beans flour sugar salt oil sauce cereal oats frijoles porotos fideos harina azucar aceite salsa arroz feijao macarrao farinha acucar sal oleo azeite molho extrato atum sardinha biscoito bolacha cereal aveia granola tempero fermento milho ervilha leite condensado chocolate achocolatado cafe em po saco de legumes']
 ];
 function guessAisle(name) {
   const n = ' ' + norm(name) + ' ';
@@ -135,7 +135,7 @@ function renderPe(ripened) {
   updGoal();
   if (!st.length) {
     v.style.height = 'auto';
-    v.innerHTML = `<div class="empty"><img src="img/sonolento.svg" alt=""><div class="h" style="font-size:24px">Lista vazinha</div><div style="font-weight:700;color:var(--mut);line-height:1.4">Digite um item aqui embaixo. Eu coloco no corredor certo.</div></div>`;
+    v.innerHTML = `<div class="empty"><img src="img/sonolento.png" alt=""><div class="h" style="font-size:24px">Lista vazinha</div><div style="font-weight:700;color:var(--mut);line-height:1.4">Digite um item aqui embaixo. Eu coloco no corredor certo.</div></div>`;
   } else {
     const W = v.clientWidth || 390, gap = 112, top = 56, H = top + st.length * gap + 10;
     const pts = st.map((_, i) => [i % 2 ? W * .68 : W * .32, top + i * gap]);
@@ -215,10 +215,13 @@ function renderReminder() {
   const slot = $('remindslot'), c = reminderCandidate();
   if (!c) { slot.innerHTML = ''; return }
   const months = Math.max(2, Math.round((Date.now() - c.t) / (30 * DAY)));
-  const who = D.settings.name ? esc(D.settings.name) + ', faz' : 'Faz';
+  const nm = D.settings.name ? esc(D.settings.name) : '', it = esc(c.name.toLowerCase()), lg = window.I18N ? I18N.lang : 'pt';
+  const bubble = lg === 'en' ? `${nm ? nm + ', it' : 'It'}'s been <b>${months} months</b> since you added <b>${it}</b> to the list. Add it?`
+    : lg === 'es' ? `${nm ? nm + ', hace' : 'Hace'} <b>${months} meses</b> que no pones <b>${it}</b> en la lista. ¿Lo agrego?`
+    : `${nm ? nm + ', faz' : 'Faz'} <b>${months} meses</b> que você não coloca <b>${it}</b> na lista. Quer acrescentar?`;
   if (slot.dataset.k === c.k && slot.innerHTML) return;
   slot.dataset.k = c.k;
-  slot.innerHTML = `<div class="remind in"><img src="img/curioso.svg" alt=""><div class="bub">${who} <b>${months} meses</b> que você não coloca <b>${esc(c.name.toLowerCase())}</b> na lista. Quer acrescentar?<div class="acts"><button class="btn3 sm green" id="r-yes">Adicionar</button><button class="btn3 sm white" id="r-no" style="color:var(--mut)">Agora não</button></div></div></div>`;
+  slot.innerHTML = `<div class="remind in"><img src="img/curioso.png" alt=""><div class="bub">${bubble}<div class="acts"><button class="btn3 sm green" id="r-yes">Adicionar</button><button class="btn3 sm white" id="r-no" style="color:var(--mut)">Agora não</button></div></div></div>`;
   setTimeout(() => { SFX.plink(); buzz(8) }, 300);
   $('r-yes').onclick = () => { addItem(c.name, c.qty || 1, c.aisle, c.price || 0); slot.innerHTML = ''; toast(`${esc(c.name)} adicionado em ${esc(c.aisle)}.`); renderPe() };
   $('r-no').onclick = () => { D.reminders.snooze[c.k] = monthKey(); save(); slot.innerHTML = ''; SFX.tuck(); toast('Tudo bem! Lembro de novo no mês que vem.'); renderReminder() };
@@ -328,7 +331,7 @@ function editSheet(id) {
 }
 function delConfirm(id) {
   const l = L(), t = l.items.find(i => i.id === id);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Apagar ${esc(t.name)}?</div><div style="font-weight:700;color:var(--mut);font-size:14px">Ele sai desta lista. Dá para desfazer logo depois.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Apagar ${esc(t.name)}?</div><div style="font-weight:700;color:var(--mut);font-size:14px">Ele sai desta lista. Dá para desfazer logo depois.</div></div></div>
    <button class="btn3" id="d-y">Apagar item</button><button class="btn3 white" id="d-n" style="color:var(--ink)">Manter na lista</button>`);
   $('d-n').onclick = closeSheet;
   $('d-y').onclick = () => {
@@ -362,7 +365,7 @@ function renderCmp2() {
     <div class="g2"><input class="field" data-k="sugar" inputmode="decimal" value="${esc(p.sugar)}" placeholder="Açúcar g/100g"><input class="field" data-k="ingr" inputmode="numeric" value="${esc(p.ingr)}" placeholder="Nº ingredientes"></div>`;
   $('prods').innerHTML = CMP.prods.map((p, i) => {
     const head = `<div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Produto ${i + 1}</div>${p.status !== 'empty' || p.manual || CMP.prods.length > 2 ? `<button class="ib" data-rm="${i}" style="height:32px;min-width:32px" aria-label="${p.status === 'empty' && !p.manual ? 'Remover produto' : 'Trocar produto'}">✕</button>` : ''}</div>`;
-    if (p.status === 'loading') return `<div class="card prod" data-i="${i}">${head}<div class="scanwait"><img src="img/curioso.svg" alt="" class="wob"><div>Procurando o código <b>${esc(p.ean)}</b>…</div></div></div>`;
+    if (p.status === 'loading') return `<div class="card prod" data-i="${i}">${head}<div class="scanwait"><img src="img/curioso.png" alt="" class="wob"><div>Procurando o código <b>${esc(p.ean)}</b>…</div></div></div>`;
     if (p.status === 'ok') return `<div class="card prod" data-i="${i}">${head}
       <div style="display:flex;gap:12px;align-items:center">${p.img ? `<img src="${esc(p.img)}" alt="" class="pimg">` : `<div class="pimg" style="display:flex;align-items:center;justify-content:center;font-size:26px">🛒</div>`}
       <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px;line-height:1.2">${esc(p.name)}</div><div style="font-weight:700;font-size:13px;color:var(--mut)">${esc([p.brand, p.qtyText].filter(Boolean).join(' · '))}</div></div></div>
@@ -496,7 +499,7 @@ $('take').onclick = () => {
 /* ===== FECHAR COMPRA ===== */
 function closePurchase() {
   const l = L(), sp = spentOf(l), on = l.items.filter(i => i.on);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/sacola.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Fechar compra</div><div style="font-weight:700;color:var(--mut);font-size:14px">${on.length} ${on.length === 1 ? 'item marcado' : 'itens marcados'}. Os que faltaram continuam na lista.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/sacola.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Fechar compra</div><div style="font-weight:700;color:var(--mut);font-size:14px">${on.length} ${on.length === 1 ? 'item marcado' : 'itens marcados'}. Os que faltaram continuam na lista.</div></div></div>
    <div><div class="flab">Quanto você pagou? (R$)</div><input class="field h" id="paid" inputmode="decimal" style="font-size:26px" value="${sp ? String(Math.round(sp * 100) / 100).replace('.', ',') : ''}" placeholder="0,00"></div>
    <button class="btn3 green" id="c-y">Salvar e comemorar</button><button class="btn3 ghost" id="c-n">Ainda não</button>`);
   $('c-n').onclick = closeSheet;
@@ -580,7 +583,7 @@ function invite() {
 function renderListas() {
   const MN = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], mk = monthKey();
   const spentMonth = D.history.filter(h => h.month === mk).reduce((a, h) => a + h.total, 0);
-  let h = `<div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:12px;flex:none"><img src="img/tomatinho.svg" alt="" style="width:52px;height:52px"><div style="flex:1"><div class="lbl">Gasto em ${MN[new Date().getMonth()]}</div><div class="h" style="font-size:24px">${money(spentMonth)}</div></div><div style="text-align:right;font-weight:900;font-size:13px;color:var(--mut)">🔥 ${streak()}<br>🍅 ${D.coins}</div></div>`;
+  let h = `<div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:12px;flex:none"><img src="img/tomatinho.png" alt="" style="width:52px;height:52px"><div style="flex:1"><div class="lbl">Gasto em ${MN[new Date().getMonth()]}</div><div class="h" style="font-size:24px">${money(spentMonth)}</div></div><div style="text-align:right;font-weight:900;font-size:13px;color:var(--mut)">🔥 ${streak()}<br>🍅 ${D.coins}</div></div>`;
   h += D.lists.map(l => {
     const act = l.items.filter(i => !i.later), done = act.filter(i => i.on).length, n = act.length, lt = l.items.length - n, sp = spentOf(l), p = peopleOf(l);
     const st = states(l);
@@ -604,13 +607,20 @@ function listMenu(id) {
   $('lm-x').onclick = closeSheet;
   $('lm-open').onclick = () => { D.active = id; save(); closeSheet(); go('pe') };
   $('lm-inv').onclick = () => { D.active = id; save(); closeSheet(); go('pe'); setTimeout(invite, 350) };
-  $('lm-ren').onclick = () => { const n = prompt('Novo nome da lista', l.name); if (n && n.trim()) { l.name = n.trim(); save(); closeSheet(); renderListas() } };
-  const d = $('lm-del'); if (d) d.onclick = () => { if (!confirm(`Apagar a lista “${l.name}”? Não dá para desfazer.`)) return; D.lists = D.lists.filter(x => x.id !== id); if (D.active === id) D.active = D.lists[0].id; save(); closeSheet(); SFX.crumple(); renderListas() };
+  $('lm-ren').onclick = () => { const n = prompt(I18N.t('Novo nome da lista'), l.name); if (n && n.trim()) { l.name = n.trim(); save(); closeSheet(); renderListas() } };
+  const d = $('lm-del'); if (d) d.onclick = () => { if (!confirm(I18N.lang === 'en' ? `Delete the list “${l.name}”? This can't be undone.` : I18N.lang === 'es' ? `¿Borrar la lista “${l.name}”? No se puede deshacer.` : `Apagar a lista “${l.name}”? Não dá para desfazer.`)) return; D.lists = D.lists.filter(x => x.id !== id); if (D.active === id) D.active = D.lists[0].id; save(); closeSheet(); SFX.crumple(); renderListas() };
 }
 $('newlist').onsubmit = e => { e.preventDefault(); const n = $('nlname').value.trim(); if (!n) return; const l = newList(n); D.active = l.id; $('nlname').value = ''; save(); SFX.add(); go('pe'); toast(`Lista “${esc(n)}” criada.`) };
 $('lmenu').onclick = () => menuSheet();
 
 /* ===== APARÊNCIA ===== */
+function setLang(g, reopenMenu) {
+  D.settings.lang = g; save(); I18N.set(g); SFX.plink();
+  $('remindslot').innerHTML = ''; delete $('remindslot').dataset.k;
+  const cur = ['s-oi', 's-listas', 's-cor', 's-busca'].find(id => !$(id).classList.contains('off'));
+  if (cur === 's-oi') renderOi(); else if (cur === 's-listas') renderListas(); else rerender();
+  if (reopenMenu) menuSheet();
+}
 function applyTheme() {
   const t = D.settings.theme || 'auto', dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -630,7 +640,7 @@ function listSheet() {
    ${D.lists.length > 1 ? `<button class="btn3 ghost" id="dl" style="color:#B3261E">Apagar a lista ativa</button>` : ''}`);
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { D.active = b.dataset.l; save(); closeSheet(); SFX.plink(); curAisle = null; $('remindslot').innerHTML = ''; go('pe') });
   $('nlb').onclick = () => { const n = $('nl').value.trim(); if (!n) return; const l = newList(n); D.active = l.id; save(); closeSheet(); SFX.add(); go('pe'); toast(`Lista “${esc(n)}” criada.`) };
-  const dl = $('dl'); if (dl) dl.onclick = () => { if (!confirm(`Apagar a lista “${L().name}”? Não dá para desfazer.`)) return; D.lists = D.lists.filter(l => l.id !== D.active); D.active = D.lists[0].id; save(); closeSheet(); SFX.crumple(); go('pe') };
+  const dl = $('dl'); if (dl) dl.onclick = () => { if (!confirm(I18N.t('Apagar a lista ativa') + '?')) return; D.lists = D.lists.filter(l => l.id !== D.active); D.active = D.lists[0].id; save(); closeSheet(); SFX.crumple(); go('pe') };
 }
 function menuSheet() {
   const months = {}; D.history.forEach(h => { months[h.month] = months[h.month] || { t: 0, g: h.goal }; months[h.month].t += h.total });
@@ -644,6 +654,7 @@ function menuSheet() {
    <div class="card" style="overflow:hidden">
     <button class="row" id="t-snd">Sons <span style="margin-left:auto" class="chip ${D.settings.sound ? 'on' : ''}">${D.settings.sound ? 'Ligados' : 'Desligados'}</span></button>
     <button class="row" id="t-vib">Vibração <span style="margin-left:auto" class="chip ${D.settings.vibrate ? 'on' : ''}">${D.settings.vibrate ? 'Ligada' : 'Desligada'}</span></button>
+    <div class="row" style="cursor:default">Idioma <span style="margin-left:auto;display:flex;gap:6px">${['pt', 'en', 'es'].map(g => `<button class="chip ${I18N.lang === g ? 'on' : ''}" data-lg="${g}">${g.toUpperCase()}</button>`).join('')}</span></div>
     <div class="row" style="cursor:default">Aparência <span style="margin-left:auto;display:flex;gap:6px">${['auto', 'light', 'dark'].map(t => `<button class="chip ${(D.settings.theme || 'auto') === t ? 'on' : ''}" data-th="${t}">${{ auto: 'Auto', light: 'Claro', dark: 'Escuro' }[t]}</button>`).join('')}</span></div>
     <button class="row" id="t-cb">Modo daltônico <span style="margin-left:auto" class="chip ${D.settings.cb ? 'on' : ''}">${D.settings.cb ? 'Ligado' : 'Desligado'}</span></button>
     <button class="row" id="replay">Ver a apresentação</button>
@@ -657,14 +668,15 @@ function menuSheet() {
   $('t-snd').onclick = () => { D.settings.sound = !D.settings.sound; save(); if (D.settings.sound) { ac(); SFX.plink() } menuSheet(); sndIcons() };
   $('t-vib').onclick = () => { D.settings.vibrate = !D.settings.vibrate; save(); buzz(20); menuSheet() };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
-  $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm('Restaurar este backup? Ele substitui os dados deste aparelho.')) return; D = d; save(); closeSheet(); go('pe'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
+  $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm(I18N.t('Restaurar este backup? Ele substitui os dados deste aparelho.'))) return; D = d; save(); closeSheet(); go('pe'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
+  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg, true));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); menuSheet() });
   $('t-cb').onclick = () => { D.settings.cb = !D.settings.cb; save(); applyTheme(); SFX.plink(); menuSheet(); rerender() };
   $('replay').onclick = () => { closeSheet(); oiIndex = 0; go('oi') };
   $('mx').onclick = closeSheet;
 }
 function onboarding() {
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/tomatinho.svg" style="width:84px;height:84px" alt=""><div><div class="h" style="font-size:24px">Oi! Eu sou o Tomatinho.</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Organizo sua lista por corredor, cuido da meta de gastos e lembro do que você esqueceu.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/tomatinho.png" style="width:84px;height:84px" alt=""><div><div class="h" style="font-size:24px">Oi! Eu sou o Tomatinho.</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Organizo sua lista por corredor, cuido da meta de gastos e lembro do que você esqueceu.</div></div></div>
    <div><div class="flab">Como posso te chamar?</div><input class="field" id="ob-n" placeholder="Seu nome" autocomplete="given-name"></div>
    <button class="btn3" id="ob-go">Começar</button>`);
   $('ob-go').onclick = () => { D.settings.name = $('ob-n').value.trim(); D.onboarded = true; save(); closeSheet(); ac(); SFX.fanfare(); setTimeout(() => $('qa').focus(), 400) };
@@ -699,7 +711,7 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 /* ===== NÃO TINHA NO MERCADO / PARA DEPOIS ===== */
 function missingSheet(id) {
   const l = L(), t = l.items.find(i => i.id === id);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Não tinha ${esc(t.name.toLowerCase())}?</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Acontece! O que eu faço com ele?</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Não tinha ${esc(t.name.toLowerCase())}?</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Acontece! O que eu faço com ele?</div></div></div>
    <button class="btn3" id="ms-later" style="background:#2D7F93;box-shadow:0 5px 0 #1D5866">Lembrar na próxima compra</button>
    <button class="btn3 white" id="ms-del" style="color:#B3261E">Tirar da lista</button>
    <button class="btn3 ghost" id="ms-x">Cancelar</button>`);
@@ -753,7 +765,7 @@ function renderSearch() {
       ${t.price && !t.later ? `<div style="font-weight:900;font-size:15px">${money(t.price)}</div>` : ''}</div>`).join('')}</div>`;
   if (usual.length) h += `<div class="sec">Você costuma comprar</div><div class="card" style="overflow:hidden">${usual.map(x => { const d = new Date(x.t); return `<div class="res" style="cursor:default"><div style="flex:1;min-width:0"><div class="nm">${hl(x.name, q)}</div><div class="q">Última vez em ${MN[d.getMonth()]}${x.price ? ' · ' + money(x.price) : ''}</div></div><button class="plus" data-usual="${esc(x.name)}" aria-label="Adicionar ${esc(x.name)}">+</button></div>` }).join('')}</div>`;
   if (raw && !l.items.some(i => norm(i.name) === norm(raw))) h += `<button class="dashed" id="s-new">+ Adicionar “${esc(raw)}” como novo item</button>`;
-  if (!h) h = `<div class="empty"><img src="img/sonolento.svg" alt=""><div style="font-weight:800;color:var(--mut)">Sua lista está vazia. Digite o que procura para adicionar.</div></div>`;
+  if (!h) h = `<div class="empty"><img src="img/sonolento.png" alt=""><div style="font-weight:800;color:var(--mut)">Sua lista está vazia. Digite o que procura para adicionar.</div></div>`;
   $('sres').innerHTML = h;
   $('sres').querySelectorAll('[data-tick]').forEach(b => b.onclick = e => {
     e.stopPropagation(); const t = l.items.find(i => i.id === b.dataset.tick); t.on = !t.on;
@@ -782,6 +794,8 @@ function renderOi() {
   $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
   tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
   $('oiskip').onclick = () => oiGo(OI.length - 1);
+  $('oilang').innerHTML = ['pt', 'en', 'es'].map(g => `<button class="chip ${I18N.lang === g ? 'on' : ''}" data-olg="${g}">${g.toUpperCase()}</button>`).join('');
+  document.querySelectorAll('[data-olg]').forEach(b => b.onclick = () => setLang(b.dataset.olg));
   setTimeout(() => { tr.scrollLeft = oiIndex * tr.clientWidth; oiFoot() }, 0);
 }
 function oiGo(i) { const tr = $('oitrack'); oiIndex = i; tr.scrollTo({ left: i * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); oiFoot() }
@@ -801,7 +815,7 @@ function oiFoot() {
   const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo pelo menu ☰.') }, 300) };
 }
 
-load(); applyTheme(); sndIcons(); go('pe');
+load(); I18N.set(D.settings.lang || I18N.detect()); applyTheme(); sndIcons(); go('pe');
 if (!D.onboarded) go('oi');
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

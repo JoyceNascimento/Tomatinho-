@@ -13,7 +13,7 @@ const pendingInvite = () => new URLSearchParams(location.search).get('lista');
 
 /* ===== ENTRAR ===== */
 function loginSheet(why) {
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">${why || 'Lista compartilhada'}</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Entre com seu e-mail. Eu mando um link e um código, sem senha.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">${why || 'Lista compartilhada'}</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Entre com seu e-mail. Eu mando um link e um código, sem senha.</div></div></div>
    <div><div class="flab">Seu e-mail</div><input class="field" id="cl-mail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></div>
    <button class="btn3" id="cl-send">Enviar link</button><button class="btn3 ghost" id="cl-x">Agora não</button>`);
   $('cl-x').onclick = closeSheet;
@@ -122,7 +122,7 @@ async function share() {
 }
 function inviteSheet() {
   const l = L(), url = inviteUrl(l.cloud), names = Object.values(members);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Convidar para a lista</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Quem abrir o link e entrar com o e-mail edita a lista com você, em tempo real.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Convidar para a lista</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Quem abrir o link e entrar com o e-mail edita a lista com você, em tempo real.</div></div></div>
    <div class="card" style="padding:12px 14px;font-weight:700;font-size:13px;word-break:break-all;color:var(--mut)">${esc(url)}</div>
    <button class="btn3" id="iv-share">Enviar convite</button>
    ${names.length ? `<div style="font-weight:800;font-size:14px">Na lista: ${names.map(esc).join(', ')}</div>` : ''}
