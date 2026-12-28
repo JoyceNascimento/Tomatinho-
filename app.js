@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.10';
+const APP_VERSION = '6.11';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 const isOnb = () => D && D.onboarded && D.onb === ONB;
@@ -141,7 +141,7 @@ const P = {
   drop: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z', meat: 'M14 4.5a5.5 5.5 0 0 1 5.5 7.8L13 18.8a4.2 4.2 0 1 1-6-6l3.2-3.1A5.5 5.5 0 0 1 14 4.5zM6.5 17.5l-2 2',
   jar: 'M8 3h8v3H8zM7 6h10a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1zM6 11h12', snow: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',
   cup: 'M6 4h12l-1.5 16h-9zM6.5 9h11', spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
-  bottle: 'M10 3h4v3h-4zM9 6h6l1 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9zM8 12h8', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+  bottle: 'M10 3h4v3h-4zM9 6h6l1 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9zM8 12h8', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   cart: 'M3 4h2.5l2.2 10.5h10.6L20.5 7H6.6M9 19.5h.01M17 19.5h.01', tag: 'M3 12V4h8l9 9-8 8zM7.5 7.5h.01', scale: 'M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z',
   target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01', clip: 'M9 4h6v3H9zM7 5.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1h-1M8 12h8M8 16h5',
   camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', pen: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',
@@ -395,7 +395,7 @@ function renderPerfil() {
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
-    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset" style="color:var(--red)">${ico('pch', 'spark')}<div class="tx"><div class="t1" style="color:var(--red)">Recomeçar do zero</div><div class="t2">Apaga as listas deste aparelho e mostra as boas-vindas</div></div></button></div>
+    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Suas listas ficam neste aparelho. Use o backup para passar para outro celular.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7" id="vtag2">Versão ${APP_VERSION}</div>`;
   $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('Confira o e-mail.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
   $('pf-name').onchange = e => { D.settings.name = e.target.value.trim(); save(); setAv(); renderPerfil() };
@@ -405,12 +405,26 @@ function renderPerfil() {
   $('t-cb').onclick = () => { D.settings.cb = !D.settings.cb; save(); applyTheme(); SFX.plink(); renderPerfil() };
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
-  $('reset').onclick = () => { if (!confirm(I18N.t('Apagar todas as listas deste aparelho e começar de novo? Não dá para desfazer.'))) return; try { localStorage.removeItem(KEY) } catch (e) { } location.reload() };
+  $('reset').onclick = deleteAccountSheet;
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
   $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm(I18N.t('Restaurar este backup? Ele substitui os dados deste aparelho.'))) return; D = d; D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings); save(); setAv(); go('inicio'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
 }
 $('pf-back').onclick = () => { SFX.whoosh(); go(prevTab) };
 function menuSheet() { go('perfil') }
+function deleteAccountSheet() {
+  const shared = D.lists.some(l => l.cloud);
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px;flex:none" alt=""><div class="h1" style="font-size:22px">Apagar sua conta?</div></div>
+    <div class="help">Isso apaga suas listas, seu histórico de compras, seu nome, seu e-mail e seus pontos.${shared || (window.Cloud && window.Cloud.signedIn && window.Cloud.signedIn()) ? ' Sua conta de login também é apagada, e as listas que você compartilhou deixam de existir para quem estava nelas.' : ''} Não dá para desfazer.</div>
+    <button class="btn3 red" id="del-y">Apagar tudo</button><button class="btn3 ghost" id="del-n">Cancelar</button>`);
+  $('del-n').onclick = closeSheet;
+  $('del-y').onclick = async () => {
+    $('del-y').disabled = true; $('del-y').textContent = I18N.t('Apagando…');
+    try { if (window.Cloud && window.Cloud.deleteAccount) await Promise.race([window.Cloud.deleteAccount(), new Promise(r => setTimeout(r, 8000))]) } catch (e) { }
+    try { Object.keys(localStorage).filter(k => k.startsWith('tomatinho') || k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)) } catch (e) { }
+    try { sessionStorage.clear() } catch (e) { }
+    location.reload();
+  };
+}
 
 /* ===== COMO VOCÊ FAZ SUA LISTA ===== */
 const COMO = [['caderno', 'Anoto no caderno', 'Papel e caneta, do jeito clássico', 'yel', 'pen'], ['notas', 'Uso as notas do celular', 'WhatsApp, Notas ou outro app', 'blu', 'phone'], ['cabeca', 'Faço de cabeça', 'Lembro na hora, no mercado', 'pch', 'bulb'], ['nao', 'Ainda não faço lista', 'Quero começar agora', 'grn', 'star']];

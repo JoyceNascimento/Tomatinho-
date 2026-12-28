@@ -152,6 +152,13 @@ async function leave() {
 /* ===== MENU ===== */
 window.Cloud = {
   login() { loginSheet() },
+  signedIn() { return !!user },
+  async deleteAccount() { // apaga o usuário no Supabase (listas dele somem em cascata) e sai da conta
+    if (!user) return;
+    if (chan) { sb.removeChannel(chan); chan = null }
+    try { await sb.rpc('delete_me') } catch (e) { }
+    try { await sb.auth.signOut() } catch (e) { }
+  },
   people(l) { return attached === l.cloud ? Object.values(members) : (l.people || []) },
   invite() {
     if (!user) { wantShare = true; loginSheet('Convidar para a lista'); return }

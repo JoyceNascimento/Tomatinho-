@@ -100,3 +100,12 @@ grant execute on function public.is_member(uuid) to authenticated;
 
 -- Itens guardados para a próxima compra
 alter table public.items add column if not exists later boolean not null default false;
+
+-- Apagar conta (Perfil › Apagar conta): a pessoa apaga o próprio usuário.
+-- As listas que ela criou e a participação dela em outras listas somem em cascata.
+create or replace function public.delete_me() returns void
+language sql security definer set search_path = public, auth as $$
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.delete_me() from public, anon;
+grant execute on function public.delete_me() to authenticated;
