@@ -299,13 +299,13 @@ function renderListas() {
   $('newlistbtn').onclick = createListSheet;
 }
 function createListSheet() {
-  openSheet(`<div class="grab"></div><div class="h1" style="font-size:24px">Criar lista</div>
+  openSheet(`<div class="grab"></div><div class="h1" style="font-size:24px">Nova lista</div>
     <div><div class="flab">Nome da lista</div><input class="field" id="cl-name" placeholder="Ex.: Churrasco de sábado" autocomplete="off"></div>
-    <div class="flab" style="margin-bottom:-6px">Como você quer começar?</div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:4px"><img src="img/curioso.png" alt="" style="width:56px;height:56px;flex:none"><div style="font-weight:900;font-size:18px;line-height:1.25">Como você costuma fazer sua lista?</div></div>
     <div class="card list">
-      <button class="row" data-how="paste">${ico('yel', 'clip')}<div class="tx"><div class="t1">Colar uma lista</div><div class="t2">Do WhatsApp, das notas ou de onde for</div></div>${CHEV}</button>
-      <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Fotografar a lista</div><div class="t2">Eu leio o caderno ou o papel para você</div></div><span class="tag" style="background:var(--pch);color:var(--pchi)">Em breve</span></button>
-      <button class="row" data-how="zero">${ico('grn', 'pen')}<div class="tx"><div class="t1">Começar do zero</div><div class="t2">Adicione item por item</div></div>${CHEV}</button>
+      <button class="row" data-how="paste">${ico('yel', 'clip')}<div class="tx"><div class="t1">Copio de outro lugar</div><div class="t2">Cole do WhatsApp, das notas ou de onde for</div></div>${CHEV}</button>
+      <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Anoto no papel</div><div class="t2">Tire uma foto e eu leio para você</div></div><span class="tag" style="background:var(--pch);color:var(--pchi)">Em breve</span></button>
+      <button class="row" data-how="zero">${ico('grn', 'pen')}<div class="tx"><div class="t1">Escrevo aqui mesmo</div><div class="t2">Adicione item por item</div></div>${CHEV}</button>
     </div>`);
   const mk = () => { const n = $('cl-name').value.trim() || I18N.t('Nova lista'); const l = newList(n); D.active = l.id; save(); return l };
   document.querySelectorAll('[data-how]').forEach(b => b.onclick = () => {
@@ -901,7 +901,7 @@ function oiFoot() {
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; save(); setAv(); ac(); SFX.plink() };
-  $('oi-go').onclick = () => { done(); if (D.onboarded) go('inicio'); else go('como') };
+  $('oi-go').onclick = () => { const first = !D.onboarded; done(); D.onboarded = true; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Adicionar itens para começar.', 3600), 900) };
   $('oi-imp').onclick = () => { done(); D.onboarded = true; save(); go('perfil') };
   const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
 }

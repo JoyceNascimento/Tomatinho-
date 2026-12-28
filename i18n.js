@@ -138,6 +138,11 @@
     ['Dica: eu lembro do que você costuma comprar e aviso quando faltar.', "Tip: I remember what you usually buy and remind you when it's missing.", 'Consejo: recuerdo lo que sueles comprar y te aviso cuando falte.'],
     ['Vamos começar? Toque em Adicionar itens.', "Let's start? Tap Add items.", '¿Empezamos? Toca Agregar productos.'],
     ['Sem internet agora. Tente de novo em Perfil e ajustes.', 'No internet right now. Try again in Profile & settings.', 'Sin internet ahora. Intenta de nuevo en Perfil y ajustes.'],
+
+    ['Nova lista', 'New list', 'Nueva lista'], ['Tudo pronto! Toque em Adicionar itens para começar.', 'All set! Tap Add items to start.', '¡Listo! Toca Agregar productos para empezar.'],
+    ['Copio de outro lugar', 'I copy it from somewhere', 'La copio de otro lado'], ['Cole do WhatsApp, das notas ou de onde for', 'Paste from WhatsApp, notes or anywhere', 'Pega de WhatsApp, notas o donde sea'],
+    ['Anoto no papel', 'I write it on paper', 'La anoto en papel'], ['Tire uma foto e eu leio para você', "Take a photo and I'll read it for you", 'Toma una foto y la leo por ti'],
+    ['Escrevo aqui mesmo', 'I write it right here', 'La escribo aquí'],
     ['🥬 Hortifrúti', '🥬 Produce', '🥬 Verduras'], ['🧀 Laticínios', '🧀 Dairy', '🧀 Lácteos'], ['✓ Marco marcou arroz', '✓ Marco checked rice', '✓ Marco marcó arroz'], ['R$ 812 de R$ 1.000', 'R$ 812 of R$ 1,000', 'R$ 812 de R$ 1.000'], ['Faz 2 meses: leite?', '2 months: milk?', 'Hace 2 meses: ¿leche?'],
   ];
   const MON = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] };
