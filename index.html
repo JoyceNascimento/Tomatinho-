@@ -30,8 +30,8 @@
       </div>
     </div>
     <div class="card" style="margin:4px 16px 0;padding:12px 16px;display:flex;flex-direction:column;gap:8px;flex:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="lbl" style="color:#C2410C" id="prog"></div><div id="mini" style="display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end"></div></div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><div><div style="font-weight:900;font-size:16px">Meta: <span id="goalv"></span></div><div style="font-weight:800;font-size:13px;color:var(--mut)" id="goals"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="lbl" style="color:#C2410C" id="prog"></div><div id="people"></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><div><div style="font-weight:900;font-size:16px" id="goalv"></div><div style="font-weight:800;font-size:13px;color:var(--mut)" id="goals"></div></div>
       <button class="ib" id="editgoal" style="font-size:12px;color:#C2410C">EDITAR</button></div>
       <div class="meter goal" id="gm"><i></i></div>
     </div>
@@ -43,6 +43,13 @@
       <input class="field" id="qa" placeholder="Adicionar item… ex.: 2 leite" aria-label="Adicionar item">
       <button class="btn3" style="width:56px;flex:none" aria-label="Adicionar">+</button>
     </form>
+  </section>
+
+  <!-- MINHAS LISTAS -->
+  <section class="screen off" id="s-listas">
+    <div class="top"><div class="h" style="font-size:26px;flex:1">Minhas listas</div><button class="ib" id="lmenu" aria-label="Menu">☰</button></div>
+    <div class="scroll" id="lbody" style="padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px"></div>
+    <form class="addbar" id="newlist" autocomplete="off"><input class="field" id="nlname" placeholder="Nova lista… ex.: Churrasco" aria-label="Nome da nova lista"><button class="btn3" style="width:56px;flex:none" aria-label="Criar lista">+</button></form>
   </section>
 
   <!-- BUSCA -->
@@ -78,7 +85,7 @@
     </div>
     <div class="items" id="items"></div>
     <div class="bag" id="bag">
-      <img src="img/sacola.png" id="bagimg" alt="">
+      <img src="img/sacola.svg" id="bagimg" alt="">
       <div style="flex:1;display:flex;flex-direction:column;gap:6px">
         <div style="font-weight:900;font-size:16px" id="bagt"></div>
         <div class="bar"><i id="bagbar"></i></div>
@@ -94,7 +101,7 @@
       <div class="h" style="font-size:26px;line-height:1.15">O que importa mais na sua escolha?</div>
       <div style="font-weight:700;font-size:15px;color:#7A6656;margin-top:-4px">O Tomatinho ajusta os destaques da comparação conforme sua prioridade.</div>
       <div id="opts" style="display:flex;flex-direction:column;gap:10px"></div>
-      <div style="display:flex;gap:10px;align-items:center"><img src="img/curioso.png" style="width:60px;height:60px" id="cmpm" alt=""><div class="bub" id="cmpsay" style="font-size:14px"></div></div>
+      <div style="display:flex;gap:10px;align-items:center"><img src="img/curioso.svg" style="width:60px;height:60px" id="cmpm" alt=""><div class="bub" id="cmpsay" style="font-size:14px"></div></div>
     </div>
     <div style="padding:12px 16px 22px;border-top:2px solid var(--line);flex:none"><button class="btn3" id="cmpgo">Continuar</button></div>
   </section>
@@ -103,10 +110,10 @@
   <section class="screen off" id="s-cmp2">
     <div class="top"><button class="ib" id="cmpback1" aria-label="Voltar">←</button><div class="meter" style="flex:1;height:14px"><i style="width:66%"></i></div><div style="font-weight:900;color:var(--mut);font-size:14px">2/3</div></div>
     <div class="scroll" style="padding:6px 16px;display:flex;flex-direction:column;gap:12px">
-      <div class="h" style="font-size:26px;line-height:1.15">Quais produtos?</div>
-      <div style="font-weight:700;font-size:14px;color:#7A6656;margin-top:-4px">Preencha preço e tamanho. Açúcar e ingredientes deixam a comparação mais esperta (estão no rótulo).</div>
+      <div class="h" style="font-size:26px;line-height:1.15">Escaneie os produtos</div>
+      <div style="font-weight:700;font-size:14px;color:#7A6656;margin-top:-4px">Aponte a câmera para o código de barras. Eu busco nutrição e ingredientes; você só coloca o preço.</div>
       <div id="prods" style="display:flex;flex-direction:column;gap:12px"></div>
-      <button class="btn3 white" id="addprod" style="flex:none">+ Mais um produto</button>
+      <button class="btn3 white" id="addprod" style="flex:none;color:var(--ink)">+ Mais um produto</button>
     </div>
     <div style="padding:12px 16px 22px;border-top:2px solid var(--line);flex:none"><button class="btn3" id="cmprun">Comparar</button></div>
   </section>
@@ -118,14 +125,21 @@
       <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="h" style="font-size:26px">Qual leva?</div><div class="lbl" id="cmpprio" style="color:#2D7F93"></div></div>
       <div class="duel" id="duel" style="margin-top:8px"></div>
       <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px" id="reasons"></div>
-      <div style="display:flex;gap:10px;align-items:center"><img src="img/pensativo.png" style="width:60px;height:60px" alt=""><div class="bub" id="cmpverdict" style="font-size:14px;border-color:var(--line);box-shadow:0 4px 0 var(--line)"></div></div>
+      <div style="display:flex;gap:10px;align-items:center"><img src="img/pensativo.svg" style="width:60px;height:60px" alt=""><div class="bub" id="cmpverdict" style="font-size:14px;border-color:var(--line);box-shadow:0 4px 0 var(--line)"></div></div>
     </div>
     <div style="padding:10px 16px 22px;display:flex;flex-direction:column;gap:6px;flex:none"><button class="btn3 green" id="take">Levar este</button><button class="btn3 ghost" id="cmpprio2">Mudar prioridade</button></div>
   </section>
 
   <!-- FIM -->
   <section class="screen off fim" id="s-fim">
-    <div class="bagstage" id="stage"><img src="img/sacola.png" id="fimimg" alt=""></div>
+    <div class="fimstage" id="stage">
+      <div class="cart" id="cart">
+        <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M44 40 H184 L168 104 H58 Z" fill="#FFF6E0"/></svg>
+        <div id="cartitems" style="position:absolute;inset:0"></div>
+        <svg viewBox="0 0 200 150" aria-hidden="true"><g fill="none" stroke="#3B2A20" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 H28 L58 104 H168 L184 40 H44"/><path d="M58 104 L52 122 H172"/><path d="M84 40 L90 104 M124 40 L122 104 M160 40 L152 104 M50 72 H176" stroke-width="4" opacity=".55"/></g><circle cx="72" cy="134" r="11" fill="#CA3537" stroke="#3B2A20" stroke-width="5"/><circle cx="156" cy="134" r="11" fill="#CA3537" stroke="#3B2A20" stroke-width="5"/></svg>
+      </div>
+      <img src="img/feliz.svg" id="fimimg" class="fimtom" alt="Tomatinho feliz">
+    </div>
     <div class="h reveal" style="font-size:30px;color:var(--red)" id="fimt">Compra concluída!</div>
     <div class="reveal" style="font-weight:800;font-size:16px;color:#7A6656;line-height:1.4" id="fimmsg"></div>
     <div class="tiles">

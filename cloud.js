@@ -3,7 +3,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const cfg = window.TOMATINHO_CONFIG;
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-let user = null, chan = null, attached = null, members = {}, busy = false, again = false;
+let wantShare = false, user = null, chan = null, attached = null, members = {}, busy = false, again = false;
 const me = () => user && user.id;
 const myName = () => D.settings.name || 'Alguém';
 const keyOf = i => JSON.stringify([i.name, i.qty || 1, i.unit || '', +i.price || 0, i.aisle, !!i.on, !!i.later]);
@@ -13,7 +13,7 @@ const pendingInvite = () => new URLSearchParams(location.search).get('lista');
 
 /* ===== ENTRAR ===== */
 function loginSheet(why) {
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">${why || 'Lista compartilhada'}</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Entre com seu e-mail. Eu mando um link e um código, sem senha.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">${why || 'Lista compartilhada'}</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Entre com seu e-mail. Eu mando um link e um código, sem senha.</div></div></div>
    <div><div class="flab">Seu e-mail</div><input class="field" id="cl-mail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com"></div>
    <button class="btn3" id="cl-send">Enviar link</button><button class="btn3 ghost" id="cl-x">Agora não</button>`);
   $('cl-x').onclick = closeSheet;
@@ -74,7 +74,7 @@ async function attach(l) {
     sb.from('lists').select('*').eq('id', l.cloud).maybeSingle(),
     sb.from('list_members').select('user_id,display_name').eq('list_id', l.cloud)]);
   if (error || !lst) { toast('Não consegui abrir a lista compartilhada.'); return }
-  members = {}; (mem || []).forEach(m => members[m.user_id] = m.display_name || 'Alguém');
+  members = {}; (mem || []).forEach(m => members[m.user_id] = m.display_name || 'Alguém'); l.people = Object.values(members);
   l.snap = l.snap || {};
   const server = {}; rows.forEach(r => server[r.id] = r);
   const out = [];
@@ -122,7 +122,7 @@ async function share() {
 }
 function inviteSheet() {
   const l = L(), url = inviteUrl(l.cloud), names = Object.values(members);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Convidar para a lista</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Quem abrir o link e entrar com o e-mail edita a lista com você, em tempo real.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.svg" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Convidar para a lista</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Quem abrir o link e entrar com o e-mail edita a lista com você, em tempo real.</div></div></div>
    <div class="card" style="padding:12px 14px;font-weight:700;font-size:13px;word-break:break-all;color:var(--mut)">${esc(url)}</div>
    <button class="btn3" id="iv-share">Enviar convite</button>
    ${names.length ? `<div style="font-weight:800;font-size:14px">Na lista: ${names.map(esc).join(', ')}</div>` : ''}
@@ -152,6 +152,11 @@ async function leave() {
 /* ===== MENU ===== */
 window.Cloud = {
   login() { loginSheet() },
+  people(l) { return attached === l.cloud ? Object.values(members) : (l.people || []) },
+  invite() {
+    if (!user) { wantShare = true; loginSheet('Convidar para a lista'); return }
+    if (!L().cloud) share(); else inviteSheet();
+  },
   menu(box) {
     const l = L(), row = (id, t) => `<button class="row" id="${id}">${t}</button>`;
     box.innerHTML = `<div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!user ? row('cl-in', 'Entrar para compartilhar')
@@ -166,6 +171,7 @@ window.Cloud = {
 /* ===== INÍCIO ===== */
 async function afterLogin() {
   const inv = pendingInvite();
+  if (wantShare && !inv) { wantShare = false; closeSheet(); if (!L().cloud) await share(); else { await attach(L()); inviteSheet() } return }
   if (inv) await joinFromLink(inv);
   else { const l = L(); if (l.cloud) await attach(l) }
 }
