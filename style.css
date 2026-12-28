@@ -309,3 +309,10 @@ html[data-theme="dark"] .sw{background:#4A3E35}
 .btn3{white-space:nowrap}
 
 .oi-art .rig{width:82%;height:82%}
+
+.ptag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#2E2320;color:#FFE7A3;font-weight:900;font-size:12px;white-space:nowrap;flex:none}
+html[data-theme="dark"] .ptag{background:#FFE7A3;color:#2E2320}
+.pl{border:2px solid var(--rim);cursor:pointer;font-family:inherit;color:var(--ink)}
+.pl.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.soon{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;background:var(--soft);color:var(--mut);font-weight:800;font-size:10px;white-space:nowrap}
+.premium .soon{background:rgba(255,246,232,.15);color:rgba(255,246,232,.8)}

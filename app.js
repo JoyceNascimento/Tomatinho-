@@ -2,10 +2,33 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.12';
+const APP_VERSION = '6.13';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
+const isPremium = () => !!D.premium;
+const PTAG = '<span class="ptag">★ Premium</span>';
+const PAYWHY = { foto: ['Tire uma foto da sua lista', 'Eu leio o papel ou o caderno e monto a lista por corredor para você.'], comparar: ['Compare antes de levar', 'Escaneie dois produtos e eu mostro qual vale mais a pena.'], geral: ['Tomatinho Premium', 'Tudo o que o Tomatinho faz, sem limites.'] };
+function paywall(why = 'geral') {
+  const [t, p] = PAYWHY[why] || PAYWHY.geral; let plan = 'ano';
+  const ok = x => `<div style="display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px"><span style="width:24px;height:24px;border-radius:50%;background:var(--grn);color:var(--grni);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">✓</span>${x}</div>`;
+  const draw = () => {
+    openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" alt="" style="width:72px;height:72px;flex:none"><div><div style="display:flex;gap:6px;align-items:center">${PTAG}<span class="soon">Em breve</span></div><div class="h1" style="font-size:22px;margin-top:6px">${t}</div></div></div>
+      <div class="help" style="margin-top:-4px">${p}</div>
+      <div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">${ok('Foto da lista vira lista')}${ok('Comparador de produtos')}${ok('Listas ilimitadas e compartilhadas')}${ok('Insights completos dos seus gastos')}</div>
+      <div style="display:flex;gap:10px">
+        <button class="card pl ${plan === 'ano' ? 'on' : ''}" data-p="ano" style="flex:1;padding:14px;text-align:left;position:relative"><span class="tag" style="position:absolute;top:-10px;right:10px;background:var(--grn);color:var(--grni)">Economize 50%</span><div style="font-weight:800;font-size:13px;color:var(--mut)">Anual</div><div style="font-weight:900;font-size:20px">R$ 59,90</div><div style="font-weight:700;font-size:12px;color:var(--mut)">R$ 4,99 por mês</div></button>
+        <button class="card pl ${plan === 'mes' ? 'on' : ''}" data-p="mes" style="flex:1;padding:14px;text-align:left"><div style="font-weight:800;font-size:13px;color:var(--mut)">Mensal</div><div style="font-weight:900;font-size:20px">R$ 9,90</div><div style="font-weight:700;font-size:12px;color:var(--mut)">por mês</div></button>
+      </div>
+      <button class="btn3 red" id="pw-go">Assinar o Premium</button>
+      <div class="help" style="font-size:12px;text-align:center;margin-top:-6px">Cancele quando quiser pela Play Store.</div>
+      <button class="btn3 ghost" id="pw-x">Agora não</button>`);
+    document.querySelectorAll('.pl').forEach(b => b.onclick = () => { plan = b.dataset.p; SFX.plink(); document.querySelectorAll('.pl').forEach(x => x.classList.toggle('on', x === b)) });
+    $('pw-go').onclick = () => { SFX.tuck(); toast('A assinatura fica disponível quando o app chegar à Play Store.', 3800) };
+    $('pw-x').onclick = closeSheet;
+  };
+  SFX.whoosh(); draw();
+}
 const isOnb = () => D && D.onboarded && D.onb === ONB;
 const money = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -324,13 +347,13 @@ function createListSheet() {
     <div style="display:flex;gap:12px;align-items:center;margin-top:4px"><img src="img/curioso.png" alt="" style="width:56px;height:56px;flex:none"><div style="font-weight:900;font-size:18px;line-height:1.25">Como você costuma fazer sua lista?</div></div>
     <div class="card list">
       <button class="row" data-how="paste">${ico('yel', 'clip')}<div class="tx"><div class="t1">Copio de outro lugar</div><div class="t2">Cole do WhatsApp, das notas ou de onde for</div></div>${CHEV}</button>
-      <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Anoto no papel</div><div class="t2">Tire uma foto e eu leio para você</div></div><span class="tag" style="background:var(--pch);color:var(--pchi)">Em breve</span></button>
+      <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Anoto no papel</div><div class="t2">Tire uma foto e eu leio para você</div></div>${isPremium() ? '<span class="tag" style="background:var(--pch);color:var(--pchi)">Em breve</span>' : PTAG}</button>
       <button class="row" data-how="zero">${ico('grn', 'pen')}<div class="tx"><div class="t1">Escrevo aqui mesmo</div><div class="t2">Adicione item por item</div></div>${CHEV}</button>
     </div>`);
   const mk = () => { const n = $('cl-name').value.trim() || I18N.t('Nova lista'); const l = newList(n); D.active = l.id; save(); return l };
   document.querySelectorAll('[data-how]').forEach(b => b.onclick = () => {
     const how = b.dataset.how;
-    if (how === 'photo') { SFX.tuck(); toast('Ler foto da lista chega em breve. Por enquanto, cole ou digite.', 3600); return }
+    if (how === 'photo') { if (!isPremium()) { paywall('foto'); return } SFX.tuck(); toast('Ler foto da lista chega em breve. Por enquanto, cole ou digite.', 3600); return }
     if (how === 'zero') { const l = mk(); closeSheet(); SFX.add(); go('lista'); toast(`Lista “${esc(l.name)}” criada.`); setTimeout(() => $('qa').focus(), 400); return }
     const name = $('cl-name').value; pasteSheet(name);
   });
@@ -391,13 +414,16 @@ function renderPerfil() {
   const s = D.settings, sw = (id, on, t) => `<button class="row" id="${id}" role="switch" aria-checked="${!!on}"><div class="tx"><div class="t1">${t}</div></div><span class="sw ${on ? 'on' : ''}"></span></button>`;
   const seg = (attr, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"><input class="field" id="pf-mail" type="email" inputmode="email" value="${esc(s.email || '')}" placeholder="Seu e-mail" autocomplete="email" style="margin-top:8px"></div></div>
-    <div class="premium"><img src="img/animado.png" alt="" style="width:64px;height:64px;flex:none"><div style="flex:1"><div style="font-weight:900;font-size:17px">Tomatinho Premium</div><div class="help" style="font-size:13px;margin-top:4px">Listas ilimitadas, lista compartilhada, comparador sem limite e insights completos.</div></div><span class="tag" style="background:#FFE7A3;color:#7A4E07">Em breve</span></div>
+    <div class="premium"><img src="img/animado.png" alt="" style="width:64px;height:64px;flex:none"><div style="flex:1"><div style="font-weight:900;font-size:17px">Tomatinho Premium <span class="soon" style="vertical-align:middle">Em breve</span></div><div class="help" style="font-size:13px;margin-top:4px">Listas ilimitadas, lista compartilhada, comparador sem limite e insights completos.</div></div></div>
+    ${isPremium() ? '<div class="help" style="margin:10px 4px 0;color:var(--ok)">✓ Você é Premium</div>' : '<button class="btn3 red" id="pf-pw" style="margin-top:12px">Conhecer o Premium</button>'}
     <div class="sech">Preferências</div><div class="card list">${sw('t-snd', s.sound, 'Sons')}${sw('t-vib', s.vibrate, 'Vibração')}${sw('t-cb', s.cb, 'Modo daltônico')}
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
     <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Suas listas ficam neste aparelho. Use o backup para passar para outro celular.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7" id="vtag2">Versão ${APP_VERSION}</div>`;
+  const pw = $('pf-pw'); if (pw) pw.onclick = () => paywall('geral');
+  let vt = 0; $('vtag2').onclick = () => { if (++vt >= 5) { vt = 0; D.premium = !D.premium; save(); toast(D.premium ? 'Modo teste: Premium ligado.' : 'Modo teste: Premium desligado.'); renderPerfil() } };
   $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('Confira o e-mail.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
   $('pf-name').onchange = e => { D.settings.name = e.target.value.trim(); save(); setAv(); renderPerfil() };
   if (window.Cloud) window.Cloud.menu($('cloudbox'));
@@ -520,7 +546,7 @@ const itemLine = t => `${t.qty > 1 ? t.qty + (t.unit ? ' ' + esc(t.unit) : ' un.
 function itemMenu(id) {
   const t = L().items.find(i => i.id === id);
   openSheet(`<div class="grab"></div><div style="display:flex;align-items:center;gap:12px"><div class="h" style="font-size:22px;flex:1">${esc(t.name)}</div><div style="font-weight:800;color:var(--mut)">${itemLine(t)}</div></div>
-   <div class="card" style="overflow:hidden"><button class="row" id="m-miss">Não tinha no mercado</button><button class="row" id="m-ed">Editar item</button><button class="row" id="m-cmp">Comparar com outra marca</button><button class="row" id="m-del" style="color:#B3261E">Apagar da lista</button></div>
+   <div class="card" style="overflow:hidden"><button class="row" id="m-miss">Não tinha no mercado</button><button class="row" id="m-ed">Editar item</button><button class="row" id="m-cmp"><span style="flex:1">Comparar com outra marca</span>${isPremium() ? '' : PTAG}</button><button class="row" id="m-del" style="color:#B3261E">Apagar da lista</button></div>
    <button class="btn3 ghost" id="m-x">Cancelar</button>`);
   $('m-miss').onclick = () => missingSheet(id); $('m-ed').onclick = () => editSheet(id); $('m-cmp').onclick = () => { closeSheet(); startCompare(t) }; $('m-del').onclick = () => delConfirm(id); $('m-x').onclick = closeSheet;
 }
@@ -569,11 +595,12 @@ const PRIO = [['⚖', 'Melhor equilíbrio', 'Preço, nutrição e ingredientes j
 ['≡', 'Ingredientes', 'Lista mais curta e sem aditivos', 'Quanto menos ingredientes, melhor. Deixa comigo!']];
 let CMP = { prio: 0, prods: [], from: null };
 const blankProd = () => ({ name: '', price: '', size: '', sugar: '', ingr: '', status: 'empty', manual: false });
-function startCompare(item) { const a = blankProd(); if (item) { a.hint = item.name; if (item.price) a.price = String(Math.round(item.price / (item.qty || 1) * 100) / 100).replace('.', ',') } CMP = { prio: CMP.prio, from: item ? item.id : null, prods: [a, blankProd()] }; go(item ? 'cmp2' : 'cmp1') }
+function startCompare(item) { if (item && !isPremium()) { paywall('comparar'); return } const a = blankProd(); if (item) { a.hint = item.name; if (item.price) a.price = String(Math.round(item.price / (item.qty || 1) * 100) / 100).replace('.', ',') } CMP = { prio: CMP.prio, from: item ? item.id : null, prods: [a, blankProd()] }; go(item ? 'cmp2' : 'cmp1') }
 function renderCmp1() {
   const PC = ['lil', 'yel', 'grn', 'blu'];
   $('opts').innerHTML = PRIO.map((p, i) => `<div class="row opt ${i === CMP.prio ? 'on' : ''}" data-i="${i}" role="radio" tabindex="0" aria-checked="${i === CMP.prio}"><div class="ico ${PC[i]}" style="font-weight:900;font-size:19px">${p[0]}</div><div class="tx"><div class="t1">${p[1]}</div><div class="t2">${p[2]}</div></div><div class="radio"></div></div>`).join('');
   $('cmpsay').textContent = PRIO[CMP.prio][3];
+  $('cmpgo').textContent = I18N.t(isPremium() ? 'Escanear produtos' : 'Desbloquear com Premium'); $('cmpptag').innerHTML = isPremium() ? '' : PTAG;
   document.querySelectorAll('#opts .opt').forEach(o => { o.onclick = () => { CMP.prio = +o.dataset.i; SFX.plink(); buzz(6); renderCmp1(); restart($('cmpm'), 'bounce') }; o.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); o.click() } } });
 }
 function renderCmp2() {
@@ -704,7 +731,7 @@ function runCmp3() {
   setTimeout(() => $('cmpverdict').textContent = `${PRIO[CMP.prio][1]}: ${A.name} é a melhor escolha.` + (monthly > .5 ? ` Levando este todo mês, você economiza uns ${money(monthly)}.` : ''), 2300);
   CMP.winner = A; const mk = monthKey(); D.cmpMonth = D.cmpMonth || {}; if (!CMP.counted) { CMP.counted = true; D.cmpMonth[mk] = (D.cmpMonth[mk] || 0) + 1; save() }
 }
-$('cmpgo').onclick = () => go('cmp2'); $('cmpback1').onclick = () => { closeScanner(); go('cmp1') };
+$('cmpgo').onclick = () => { if (!isPremium()) { paywall('comparar'); return } go('cmp2') }; $('cmpback1').onclick = () => { closeScanner(); go('cmp1') };
 $('cmpback2').onclick = () => go('cmp2'); $('cmpprio2').onclick = () => go('cmp1');
 $('addprod').onclick = () => { CMP.prods.push(blankProd()); renderCmp2(); SFX.plink() };
 $('cmprun').onclick = () => { if (scoreCmp().length < 2) { toast('Escaneie 2 produtos e coloque o preço de cada um.'); SFX.tuck(); return } go('cmp3') };
