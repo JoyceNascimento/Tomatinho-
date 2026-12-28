@@ -83,7 +83,9 @@ function load() {
   D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings);
   if (!D.lists.length) { const l = newList('Compras do mês'); D.active = l.id }
 }
-let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { toast('Não consegui salvar neste aparelho.') } }, 120) }
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch (e) { toast('Não consegui salvar neste aparelho.') } }
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { saveLocal(); if (window.cloudSync) window.cloudSync() }, 120) }
+function rerender() { if (!$('s-cor').classList.contains('off')) { if (curAisle && itemsOf(L(), curAisle).length) renderCor(); else go('pe') } else if (!$('s-pe').classList.contains('off')) renderPe() }
 function newList(name) { const l = { id: uid(), name, goal: 1000, items: [], created: Date.now() }; D.lists.push(l); return l }
 const L = () => D.lists.find(l => l.id === D.active) || D.lists[0];
 const aislesOf = l => AISLES.filter(a => l.items.some(i => i.aisle === a));
@@ -121,7 +123,7 @@ function go(s, arg) {
 /* ===== INÍCIO ===== */
 function renderTop() {
   const l = L();
-  $('listpill').innerHTML = `<span aria-hidden="true">🛒</span> ${esc(l.name)} <span aria-hidden="true" style="color:var(--mut)">▾</span>`;
+  $('listpill').innerHTML = `<span aria-hidden="true">🛒</span> ${esc(l.name)}${l.cloud ? ' <span aria-label="lista compartilhada">👥</span>' : ''} <span aria-hidden="true" style="color:var(--mut)">▾</span>`;
   $('streak').textContent = streak(); $('coins').textContent = D.coins;
 }
 function renderPe(ripened) {
@@ -232,7 +234,7 @@ $('quickadd').onsubmit = e => {
   if (it) toast(`${esc(it.name)} → ${esc(it.aisle)}<button class="undo" id="chg">TROCAR</button>`, 3200), setTimeout(() => { const c = $('chg'); if (c) c.onclick = () => { curAisle = it.aisle; editSheet(it.id) } }, 30);
   renderPe();
 };
-const itemLine = t => `${t.qty > 1 ? t.qty + (t.unit ? ' ' + esc(t.unit) : ' un.') : (t.unit ? '1 ' + esc(t.unit) : '1 un.')}${t.price ? ' · ' + money(t.price) : ' · sem preço'}`;
+const itemLine = t => `${t.qty > 1 ? t.qty + (t.unit ? ' ' + esc(t.unit) : ' un.') : (t.unit ? '1 ' + esc(t.unit) : '1 un.')}${t.price ? ' · ' + money(t.price) : ' · sem preço'}${t.on && t.by ? ' · ✓ ' + esc(t.by) : ''}`;
 function renderCor() {
   const l = L(), a = curAisle, its = itemsOf(l, a);
   if (!its.length) { go('pe'); return }
@@ -449,6 +451,7 @@ function menuSheet() {
    <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div class="lbl">Gastos dos últimos meses</div>
    ${keys.length ? `<div class="hist">${keys.map(k => `<div class="${months[k].g && months[k].t > months[k].g ? 'bad' : 'ok'}"><span>${money(months[k].t).replace('R$ ', '')}</span><i style="height:${Math.max(6, months[k].t / mx * 70)}px"></i>${MN[+k.slice(5) - 1]}</div>`).join('')}</div>` : '<div style="font-weight:700;color:var(--mut)">Feche sua primeira compra para ver o histórico aqui.</div>'}</div>
    <div><div class="flab">Seu nome (para os lembretes)</div><input class="field" id="nm" value="${esc(D.settings.name)}" placeholder="Ex.: Joy"></div>
+   <div id="cloudbox"></div>
    <div class="card" style="overflow:hidden">
     <button class="row" id="t-snd">Sons <span style="margin-left:auto" class="chip ${D.settings.sound ? 'on' : ''}">${D.settings.sound ? 'Ligados' : 'Desligados'}</span></button>
     <button class="row" id="t-vib">Vibração <span style="margin-left:auto" class="chip ${D.settings.vibrate ? 'on' : ''}">${D.settings.vibrate ? 'Ligada' : 'Desligada'}</span></button>
@@ -458,6 +461,7 @@ function menuSheet() {
    <div style="font-size:13px;font-weight:700;color:var(--mut);line-height:1.45">Seus dados ficam só neste aparelho. Use o backup para passar para outro celular.</div>
    <button class="btn3 white" id="mx" style="color:var(--ink)">Fechar</button>`);
   $('nm').onchange = e => { D.settings.name = e.target.value.trim(); save(); $('remindslot').innerHTML = ''; renderReminder() };
+  if (window.Cloud) window.Cloud.menu($('cloudbox'));
   $('t-snd').onclick = () => { D.settings.sound = !D.settings.sound; save(); if (D.settings.sound) { ac(); SFX.plink() } menuSheet(); sndIcons() };
   $('t-vib').onclick = () => { D.settings.vibrate = !D.settings.vibrate; save(); buzz(20); menuSheet() };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
@@ -497,4 +501,5 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 
 load(); sndIcons(); go('pe');
 if (!D.onboarded) setTimeout(onboarding, 400);
+if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

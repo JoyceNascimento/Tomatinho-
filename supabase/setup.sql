@@ -1,0 +1,94 @@
+-- Tomatinho: lista compartilhada. Cole tudo no SQL Editor do Supabase e clique em Run.
+
+create table if not exists public.lists (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  goal numeric not null default 1000,
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.list_members (
+  list_id uuid not null references public.lists on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  display_name text not null default '',
+  primary key (list_id, user_id)
+);
+
+create table if not exists public.items (
+  list_id uuid not null references public.lists on delete cascade,
+  id text not null,
+  name text not null,
+  qty integer not null default 1,
+  unit text not null default '',
+  price numeric not null default 0,
+  aisle text not null default 'Outros',
+  on_cart boolean not null default false,
+  checked_by uuid,
+  checked_by_name text,
+  deleted boolean not null default false,
+  updated_by uuid default auth.uid(),
+  updated_at timestamptz not null default now(),
+  primary key (list_id, id)
+);
+
+create or replace function public.is_member(l uuid) returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists (select 1 from list_members where list_id = l and user_id = auth.uid())
+$$;
+
+create or replace function public.add_owner_member() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into list_members (list_id, user_id) values (new.id, new.owner) on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists lists_owner_member on public.lists;
+create trigger lists_owner_member after insert on public.lists for each row execute function public.add_owner_member();
+
+-- Entrar numa lista pelo link de convite
+create or replace function public.join_list(p_list uuid, p_name text) returns json
+language plpgsql security definer set search_path = public as $$
+declare r lists;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into r from lists where id = p_list;
+  if not found then raise exception 'list not found'; end if;
+  insert into list_members (list_id, user_id, display_name) values (p_list, auth.uid(), coalesce(p_name, ''))
+    on conflict (list_id, user_id) do update set display_name = excluded.display_name;
+  return row_to_json(r);
+end $$;
+revoke all on function public.join_list(uuid, text) from public, anon;
+grant execute on function public.join_list(uuid, text) to authenticated;
+
+alter table public.lists enable row level security;
+alter table public.list_members enable row level security;
+alter table public.items enable row level security;
+
+drop policy if exists "ver listas" on public.lists;
+create policy "ver listas" on public.lists for select to authenticated using (owner = auth.uid() or public.is_member(id));
+drop policy if exists "criar listas" on public.lists;
+create policy "criar listas" on public.lists for insert to authenticated with check (owner = auth.uid());
+drop policy if exists "editar listas" on public.lists;
+create policy "editar listas" on public.lists for update to authenticated using (public.is_member(id));
+drop policy if exists "apagar listas" on public.lists;
+create policy "apagar listas" on public.lists for delete to authenticated using (owner = auth.uid());
+
+drop policy if exists "ver membros" on public.list_members;
+create policy "ver membros" on public.list_members for select to authenticated using (public.is_member(list_id));
+drop policy if exists "mudar meu nome" on public.list_members;
+create policy "mudar meu nome" on public.list_members for update to authenticated using (user_id = auth.uid());
+drop policy if exists "sair da lista" on public.list_members;
+create policy "sair da lista" on public.list_members for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists "itens da lista" on public.items;
+create policy "itens da lista" on public.items for all to authenticated using (public.is_member(list_id)) with check (public.is_member(list_id));
+
+-- Tempo real
+do $$ begin
+  alter publication supabase_realtime add table public.items;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.lists;
+exception when duplicate_object then null; end $$;
