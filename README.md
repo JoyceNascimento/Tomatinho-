@@ -14,8 +14,11 @@ Lista de compras do mês, organizada por corredor do mercado, com meta de gastos
 - **Microinterações e sons** próprios, vibração no Android, respeita "reduzir movimento".
 - **Funciona offline** e pode ser instalado na tela inicial do celular.
 
+## Lista compartilhada
+Com o Supabase configurado em `config.js`, em ☰ → *Compartilhar lista* você convida alguém por link. Os dois editam a mesma lista em tempo real e o app avisa quem marcou cada item. O banco é criado com `supabase/setup.sql`, e cada pessoa só vê as listas de que participa.
+
 ## Privacidade
-Os dados ficam só no seu aparelho (localStorage). Nada é enviado para servidor.
+Sem lista compartilhada, os dados ficam só no aparelho (localStorage). Listas compartilhadas ficam no Supabase, protegidas por login.
 
 ## Instalar no celular
 - **Android (Chrome):** menu ⋮ → *Adicionar à tela inicial*.

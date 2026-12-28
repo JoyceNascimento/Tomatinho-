@@ -1,6 +1,6 @@
-// Lista compartilhada (Supabase). Deixe vazio para usar só neste aparelho.
-// Cole aqui a "Project URL" e a "anon public key" do seu projeto. Nunca a service_role.
+// Lista compartilhada (Supabase). A chave "publishable" é pública por natureza: pode ficar aqui.
+// Nunca coloque aqui a service_role / secret.
 window.TOMATINHO_CONFIG = {
-  supabaseUrl: '',
-  supabaseKey: ''
+  supabaseUrl: 'https://jgalpzyunprkxjgahnjd.supabase.co',
+  supabaseKey: 'sb_publishable_xRJcwXMOKTroN0ZpsgMGQQ_NmgknfX3'
 };
