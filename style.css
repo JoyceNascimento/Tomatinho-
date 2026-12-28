@@ -102,10 +102,10 @@ button,input{font-family:inherit;color:inherit}
 .stepper button{width:52px;height:52px;border-radius:16px;border:2px solid var(--line);box-shadow:0 4px 0 var(--line);background:var(--card);font-weight:900;font-size:24px;cursor:pointer;flex:none}
 .stepper button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{height:38px;padding:0 14px;border-radius:19px;border:2px solid var(--line);background:var(--card);font-weight:900;font-size:14px;cursor:pointer}
-.chip.on{background:var(--ink);color:#FFF6E8;border-color:var(--ink)}
+.chip{height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);border-radius:19px;border:2px solid var(--line);background:var(--card);font-weight:900;font-size:14px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{display:flex;align-items:center;gap:12px;padding:14px 16px;font-weight:800;font-size:16px;cursor:pointer;border:none;background:none;width:100%;text-align:left}
-.row+.row{border-top:2px solid #F3EDE3}
+.row+.row{border-top:2px solid var(--line)}
 .field{border:2px solid var(--line);border-radius:14px;height:50px;padding:0 14px;font:800 17px 'Nunito',system-ui;color:var(--ink);width:100%;background:var(--card);min-width:0}
 .field:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 3px rgba(97,196,219,.25)}
 .flab{font-size:12px;font-weight:900;color:var(--mut);letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
@@ -247,3 +247,5 @@ html[data-theme="dark"][data-cb="1"] .it.on{background:#1C2436;border-color:#2C3
 .squish{animation:squish .35s var(--ease)}
 html[data-theme="dark"] .bag{background:#3A2E25;box-shadow:0 5px 0 #000}
 html[data-theme="dark"] .toast{background:#F3EADF;color:#1C1612}
+
+.sheet>*{flex-shrink:0}
