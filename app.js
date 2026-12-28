@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.7';
+const APP_VERSION = '6.8';
 const ONB = 6; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 const isOnb = () => D && D.onboarded && D.onb === ONB;
@@ -903,7 +903,7 @@ function renderOi() {
 function oiGo(i) { const tr = $('oitrack'); oiIndex = i; tr.scrollTo({ left: i * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); oiFoot() }
 function oiFoot() {
   const last = oiIndex === OI.length - 1;
-  const r = $('oirig' + oiIndex); if (r && !r.dataset.w) { r.dataset.w = 1; setTimeout(() => restart(r, 'wave'), oiIndex ? 200 : 1900) }
+  const r = $('oirig' + oiIndex); if (r && !r.dataset.w) { r.dataset.w = 1; setTimeout(() => restart(r, 'wave'), oiIndex ? 200 : 450) }
   $('oidots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === oiIndex));
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
@@ -919,6 +919,6 @@ function oiFoot() {
   const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
 }
 
-load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) oiIndex = 0; go(isOnb() ? 'inicio' : 'oi'); splash(); const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
+load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) oiIndex = 0; go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
