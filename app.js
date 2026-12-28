@@ -2,6 +2,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
+const APP_VERSION = '6.6';
+const ONB = 6; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
+const isOnb = () => D && D.onboarded && D.onb === ONB;
 const money = v => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -378,7 +381,7 @@ function renderPerfil() {
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
     <div class="card list" style="margin-top:12px"><button class="row" id="replay">${ico('yel', 'star')}<div class="tx"><div class="t1">Ver a apresentação</div></div>${CHEV}</button><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset" style="color:var(--red)">${ico('pch', 'spark')}<div class="tx"><div class="t1" style="color:var(--red)">Recomeçar do zero</div><div class="t2">Apaga as listas deste aparelho e mostra as boas-vindas</div></div></button></div>
-    <div class="help" style="font-size:13px;margin:14px 4px 0">Suas listas ficam neste aparelho. Use o backup para passar para outro celular.</div>`;
+    <div class="help" style="font-size:13px;margin:14px 4px 0">Suas listas ficam neste aparelho. Use o backup para passar para outro celular.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7" id="vtag2">Versão ${APP_VERSION}</div>`;
   $('pf-name').onchange = e => { D.settings.name = e.target.value.trim(); save(); setAv(); renderPerfil() };
   if (window.Cloud) window.Cloud.menu($('cloudbox'));
   $('t-snd').onclick = () => { D.settings.sound = !D.settings.sound; save(); if (D.settings.sound) { ac(); SFX.plink() } renderPerfil() };
@@ -411,14 +414,16 @@ $('comogo').onclick = () => {
 /* ===== ABERTURA: TCHAUZINHO ===== */
 function splash() {
   const s = $('splash'); if (!s) return;
-  const nm = (D.settings.name || '').trim(); $('splasht').textContent = nm ? `Oi, ${nm}!` : 'Oi!';
-  let played = false, gone = false;
-  const play = () => { if (played || !D.settings.sound) return; const a = ac(); if (a && a.state === 'running') { played = true; SFX.hello() } };
+  const nm = (D.settings.name || '').trim(); $('splasht').textContent = nm && isOnb() ? `Oi, ${nm}!` : 'Oi!';
+  let gone = false;
   const hide = () => { if (gone) return; gone = true; s.classList.add('out'); setTimeout(() => s.remove(), 500) };
-  setTimeout(play, 380);
-  s.addEventListener('pointerdown', () => { if (!played && D.settings.sound) { ac(); setTimeout(() => { if (!played) { played = true; SFX.hello() } }, 20) } setTimeout(hide, 600) }, { once: true });
-  setTimeout(hide, reduced() ? 700 : 2400);
+  // tenta tocar já; se o navegador bloquear o som antes de um toque, toca no primeiro toque na tela
+  setTimeout(() => { if (helloPlayed || !D.settings.sound) return; const a = ac(); if (a && a.state === 'running') { helloPlayed = true; SFX.hello() } }, 380);
+  s.addEventListener('pointerdown', () => setTimeout(hide, 700), { once: true });
+  setTimeout(hide, reduced() ? 700 : 2600);
 }
+let helloPlayed = false;
+document.addEventListener('pointerdown', () => { if (helloPlayed || !D.settings.sound) return; helloPlayed = true; const a = ac(); if (a) a.resume().then(() => SFX.hello()).catch(() => { }) }, { capture: true, once: true });
 
 /* ===== META ===== */
 const hasGoal = l => +l.goal > 0;
@@ -802,7 +807,7 @@ function burst(el, n, cols = ['#E0453A', '#58B26F', '#FFDE97', '#FA855A', '#61C4
     c.animate([{ transform: `translate(${cx}px,${cy}px)`, opacity: 1 }, { transform: `translate(${cx + dx}px,${cy + dy + 170}px) rotate(${Math.random() * 540}deg)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = () => c.remove()
   }
 }
-document.addEventListener('pointerdown', e => { if (e.target.closest('.btn3,.circ,.chip')) SFX.tap() }, true);
+document.addEventListener('pointerdown', e => { if (helloPlayed && e.target.closest('.btn3,.circ,.chip')) SFX.tap() }, true);
 $('search').onclick = () => { SFX.tap(); go('busca') };
 $('scancel').onclick = () => { $('sq').blur(); go('lista') };
 /* ===== NÃO TINHA NO MERCADO / PARA DEPOIS ===== */
@@ -876,7 +881,7 @@ $('sq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n 
 /* ===== BOAS-VINDAS ===== */
 let oiIndex = 0;
 const OI = [
-  { img: 'tomatinho', t: 'Oi! Eu sou o Tomatinho.', p: 'Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.' },
+  { img: 'tomatinho', rig: true, t: 'Oi! Eu sou o Tomatinho.', p: 'Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.' },
   { img: 'animado', t: 'Sua lista, por corredor', p: 'Escreva do seu jeito. Eu separo cada item pelo corredor do mercado.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
   { img: 'pensativo', t: 'Eu cuido da meta e da memória', p: 'Aviso quando a compra chega a 80% do valor que você quer gastar e lembro do que você costuma esquecer.', chips: [['R$ 812 de R$ 1.000', 'top:6%;right:-10%'], ['Faz 2 meses: leite?', 'bottom:8%;left:-10%']] },
   { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['✓ Marco marcou arroz', 'top:10%;left:-12%']] },
@@ -886,7 +891,7 @@ const OI = [
 ];
 function renderOi() {
   const tr = $('oitrack');
-  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig') : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="${esc(D.settings.name)}" style="max-width:320px;text-align:center;font-size:18px">` : ''}</div>`).join('');
+  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig' + i) : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="" style="max-width:320px;text-align:center;font-size:18px">` : ''}</div>`).join('');
   $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
   tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
   $('oiskip').onclick = () => oiGo(OI.length - 1);
@@ -897,7 +902,7 @@ function renderOi() {
 function oiGo(i) { const tr = $('oitrack'); oiIndex = i; tr.scrollTo({ left: i * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); oiFoot() }
 function oiFoot() {
   const last = oiIndex === OI.length - 1;
-  if (last) { const r = $('oirig'); if (r && !r.dataset.w) { r.dataset.w = 1; restart(r, 'wave') } }
+  const r = $('oirig' + oiIndex); if (r && !r.dataset.w) { r.dataset.w = 1; setTimeout(() => restart(r, 'wave'), oiIndex ? 200 : 1900) }
   $('oidots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === oiIndex));
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
@@ -907,11 +912,11 @@ function oiFoot() {
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; save(); setAv(); ac(); SFX.plink() };
-  $('oi-go').onclick = () => { const first = !D.onboarded; done(); D.onboarded = true; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Adicionar itens para começar.', 3600), 900) };
-  $('oi-imp').onclick = () => { done(); D.onboarded = true; save(); go('perfil') };
-  const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
+  $('oi-go').onclick = () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Adicionar itens para começar.', 3600), 900) };
+  $('oi-imp').onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('perfil') };
+  const inb = $('oi-in'); if (inb) inb.onclick = () => { done(); D.onboarded = true; D.onb = ONB; save(); go('inicio'); setTimeout(() => { if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Tente de novo em Perfil e ajustes.') }, 300) };
 }
 
-load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); go(D.onboarded ? 'inicio' : 'oi'); splash();
+load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) oiIndex = 0; go(isOnb() ? 'inicio' : 'oi'); splash(); const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
