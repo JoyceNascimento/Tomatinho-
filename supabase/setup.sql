@@ -92,3 +92,8 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.lists;
 exception when duplicate_object then null; end $$;
+
+-- Permissões da API para quem está logado (o RLS acima decide quais linhas)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.lists, public.list_members, public.items to authenticated;
+grant execute on function public.is_member(uuid) to authenticated;
