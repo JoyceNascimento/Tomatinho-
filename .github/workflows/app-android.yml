@@ -32,8 +32,9 @@ jobs:
           fi
           export VERSION_NAME="1.0.$VERSION_CODE"
           cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/tomatinho-versao-$VERSION_CODE.aab"
       - uses: actions/upload-artifact@v4
         with:
-          name: tomatinho-play-store
+          name: tomatinho-versao-${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
