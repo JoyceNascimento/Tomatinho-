@@ -169,6 +169,7 @@
     ['Tire uma foto de cada produto e eu mostro o melhor custo-benefício.', "Take a photo of each product and I'll show the best value.", 'Toma una foto de cada producto y te muestro el que más conviene.'], ['Fotografe 2 produtos e confira o preço de cada um.', 'Photograph 2 products and check each price.', 'Fotografía 2 productos y revisa el precio de cada uno.'],
     ['Experimentar grátis', 'Try it free', 'Probar gratis'], ['Liberado de graça enquanto o app está em teste.', 'Free while the app is in testing.', 'Gratis mientras la app está en prueba.'], ['Premium liberado! Aproveite a foto da lista e o comparador.', 'Premium unlocked! Enjoy list photos and the comparison.', '¡Premium liberado! Disfruta la foto de la lista y el comparador.'],
     ['Não consegui conectar agora. Confira a internet e tente de novo.', "I couldn't connect now. Check your internet and try again.", 'No pude conectar ahora. Revisa tu internet e intenta de nuevo.'], ['Não consegui conectar agora.', "I couldn't connect now.", 'No pude conectar ahora.'],
+    ['Enviar pelo WhatsApp', 'Send via WhatsApp', 'Enviar por WhatsApp'], ['Ou mande por e-mail', 'Or send by email', 'O envíalo por correo'], ['E-mail da pessoa', "Person's email", 'Correo de la persona'], ['Enviar', 'Send', 'Enviar'], ['Copiar link do convite', 'Copy invite link', 'Copiar enlace de invitación'],
     ['🥬 Hortifrúti', '🥬 Produce', '🥬 Verduras'], ['🧀 Laticínios', '🧀 Dairy', '🧀 Lácteos'], ['✓ Marco marcou arroz', '✓ Marco checked rice', '✓ Marco marcó arroz'], ['R$ 812 de R$ 1.000', 'R$ 812 of R$ 1,000', 'R$ 812 de R$ 1.000'], ['Faz 2 meses: leite?', '2 months: milk?', 'Hace 2 meses: ¿leche?'],
   ];
   const MON = { pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] };
@@ -181,6 +182,7 @@
   const pl = (n, one, many) => (+n === 1 ? one : many);
   // padrões com partes que mudam: [regex, en(m), es(m)]
   const P = [
+    [/^Quem abrir o convite entra direto na lista “(.+)”, sem cadastro\.$/, m => `Whoever opens the invite joins “${m[1]}” right away, no sign-up.`, m => `Quien abra la invitación entra directo a “${m[1]}”, sin registro.`],
     [/^Encontrei (\d+) (item|itens)$/, m => `I found ${m[1]} ${pl(m[1], 'item', 'items')}`, m => `Encontré ${m[1]} ${pl(m[1], 'producto', 'productos')}`],
     [/^Restam (\d+) (leitura|leituras) de foto este mês\.$/, m => `${m[1]} photo ${pl(m[1], 'read', 'reads')} left this month.`, m => `Quedan ${m[1]} ${pl(m[1], 'lectura', 'lecturas')} de foto este mes.`],
     [/^Você já usou as (\d*) ?leituras de foto deste mês\.$/, m => `You've used this month's ${m[1]} photo reads.`, m => `Ya usaste las ${m[1]} lecturas de foto de este mes.`],
