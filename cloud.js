@@ -5,6 +5,7 @@ const cfg = window.TOMATINHO_CONFIG;
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 let wantShare = false, user = null, chan = null, attached = null, members = {}, busy = false, again = false;
 const me = () => user && user.id;
+const real = () => !!(user && !user.is_anonymous); // conta com e-mail confirmado (para compartilhar)
 const myName = () => D.settings.name || 'Alguém';
 const keyOf = i => JSON.stringify([i.name, i.qty || 1, i.unit || '', +i.price || 0, i.aisle, !!i.on, !!i.later]);
 const fromRow = (r, old) => ({ ...(old || {}), id: r.id, name: r.name, qty: r.qty, unit: r.unit, price: +r.price, aisle: r.aisle, on: r.on_cart, later: !!r.later, by: r.on_cart && r.checked_by && r.checked_by !== me() ? (r.checked_by_name || members[r.checked_by] || '') : '', at: old?.at || Date.now() });
@@ -152,7 +153,13 @@ async function leave() {
 /* ===== MENU ===== */
 window.Cloud = {
   login() { loginSheet() },
-  signedIn() { return !!user },
+  signedIn() { return real() },
+  // sessão para a IA: usa a conta com e-mail, se houver; senão cria uma sessão anônima, sem pedir nada à pessoa
+  async iaToken() {
+    let { data } = await sb.auth.getSession();
+    if (!data.session) { const r = await sb.auth.signInAnonymously({ options: { data: { name: D.settings.name || '', email: D.settings.email || '' } } }); if (r.error) return null; data = (await sb.auth.getSession()).data }
+    return data.session ? data.session.access_token : null;
+  },
   async token() { const { data } = await sb.auth.getSession(); return data.session ? data.session.access_token : null },
   async deleteAccount() { // apaga o usuário no Supabase (listas dele somem em cascata) e sai da conta
     if (!user) return;
@@ -162,14 +169,14 @@ window.Cloud = {
   },
   people(l) { return attached === l.cloud ? Object.values(members) : (l.people || []) },
   invite() {
-    if (!user) { wantShare = true; loginSheet('Convidar para a lista'); return }
+    if (!real()) { wantShare = true; loginSheet('Convidar para a lista'); return }
     if (!LL().cloud) share(); else inviteSheet();
   },
   menu(box) {
     const l = LL(), row = (id, t) => `<button class="row" id="${id}">${t}</button>`;
-    box.innerHTML = `<div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!user ? row('cl-in', 'Entrar para compartilhar')
+    box.innerHTML = `<div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!real() ? row('cl-in', 'Entrar para compartilhar')
       : !l.cloud ? row('cl-share', `Compartilhar “${esc(l.name)}”`)
-        : row('cl-inv', 'Convidar alguém') + row('cl-leave', 'Parar de compartilhar neste aparelho')}${user ? row('cl-out', `Sair da conta <span style="margin-left:auto;font-size:13px;color:var(--mut)">${esc(user.email || '')}</span>`) : ''}</div>`;
+        : row('cl-inv', 'Convidar alguém') + row('cl-leave', 'Parar de compartilhar neste aparelho')}${real() ? row('cl-out', `Sair da conta <span style="margin-left:auto;font-size:13px;color:var(--mut)">${esc(user.email || '')}</span>`) : ''}</div>`;
     const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
     on('cl-in', () => loginSheet()); on('cl-share', share); on('cl-inv', inviteSheet); on('cl-leave', leave);
     on('cl-out', async () => { await sb.auth.signOut(); toast('Você saiu da conta. A lista continua neste aparelho.'); closeSheet() });
@@ -185,12 +192,12 @@ async function afterLogin() {
 }
 const { data: s0 } = await sb.auth.getSession();
 user = s0.session ? s0.session.user : null;
-if (user) enteredByLogin(user.email);
+if (real()) enteredByLogin(user.email);
 sb.auth.onAuthStateChange((ev, s) => {
   const was = user && user.id; user = s ? s.user : null;
-  if (user && user.id !== was) { enteredByLogin(user.email); toast('Pronto, você entrou!'); setTimeout(afterLogin, 0) }
+  if (real() && user.id !== was) { enteredByLogin(user.email); toast('Pronto, você entrou!'); setTimeout(afterLogin, 0) }
 });
-if (user) afterLogin();
+if (real()) afterLogin();
 else if (pendingInvite()) { const wait = setInterval(() => { if (D.onboarded && !$('sheet').classList.contains('show')) { clearInterval(wait); loginSheet('Entrar na lista compartilhada') } }, 400) }
 // ao trocar de lista no menu, conecta a nova
 let lastActive = D.active;

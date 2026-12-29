@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.16';
+const APP_VERSION = '6.17';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -367,20 +367,18 @@ function shrinkImage(file, max = 1400) {
   });
 }
 async function callIA(dataUrl, mode) {
-  const cfg = window.TOMATINHO_CONFIG || {}, tk = await window.Cloud.token();
+  const cfg = window.TOMATINHO_CONFIG || {}, tk = await window.Cloud.iaToken(); if (!tk) return { _status: 401 };
   const r = await fetch(cfg.supabaseUrl + '/functions/v1/ler-lista', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ image: dataUrl, mime: 'image/jpeg', mode }) });
   const out = await r.json().catch(() => ({})); out._status = r.status; return out;
 }
 function iaReady() {
   const cfg = window.TOMATINHO_CONFIG || {};
   if (!cfg.supabaseUrl || !window.Cloud) { toast('Sem internet agora. Conecte-se e tente de novo.'); return false }
-  if (!window.Cloud.signedIn()) { toast('Para ler a foto, entre com seu e-mail primeiro.', 3600); window.Cloud.login(); return false }
   return true;
 }
 function photoFlow(name) {
   const cfg = window.TOMATINHO_CONFIG || {};
   if (!cfg.supabaseUrl || !window.Cloud) { toast('Sem internet agora. Conecte-se e tente de novo.'); return }
-  if (!window.Cloud.signedIn()) { toast('Para ler a foto, entre com seu e-mail primeiro.', 3600); window.Cloud.login(); return }
   openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe sua lista</div></div>
     <div class="help">Enquadre só o papel, com boa luz e a letra bem visível.</div>
     <label class="btn3" for="ph-in" style="cursor:pointer">${svgI('camera').replace('<svg', '<svg width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')} Tirar foto</label>
@@ -392,10 +390,8 @@ function photoFlow(name) {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/curioso.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo sua lista…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
     try {
-      const data = await shrinkImage(f), tk = await window.Cloud.token();
-      const r = await fetch(cfg.supabaseUrl + '/functions/v1/ler-lista', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ image: data, mime: 'image/jpeg' }) });
-      const out = await r.json().catch(() => ({}));
-      if (r.status === 401) { closeSheet(); window.Cloud.login(); return }
+      const data = await shrinkImage(f), out = await callIA(data, 'lista'), r = { status: out._status, ok: out._status === 200 };
+      if (r.status === 401) { if (!window.Cloud.signedIn()) { closeSheet(); window.Cloud.login(); return } photoErr('Não consegui conectar agora. Confira a internet e tente de novo.'); return }
       if (r.status === 429) { photoErr(`Você já usou as ${out.limite || ''} leituras de foto deste mês.`); return }
       if (!r.ok) { photoErr(out.error === 'ocupado' ? 'A leitura está muito procurada agora. Tente de novo em 1 minuto.' : 'Não consegui ler agora. Tente de novo em instantes.'); return }
       if (!out.legivel || !out.items.length) { photoErr('Não consegui ler essa foto. Tente mais de perto, com boa luz e só o papel.'); return }
@@ -785,7 +781,7 @@ async function productPhoto(i, file) {
   try {
     const data = await shrinkImage(file, 1400);
     const [ean, out] = await Promise.all([barcodeFrom(data), callIA(data, 'produto')]);
-    if (out._status === 401) { Object.assign(p, { status: 'empty' }); renderCmp2(); window.Cloud.login(); return }
+    if (out._status === 401) { if (!window.Cloud.signedIn()) { Object.assign(p, { status: 'empty' }); renderCmp2(); window.Cloud.login(); return } throw new Error('Não consegui conectar agora.') }
     if (out._status === 429) throw new Error(`Você já usou as ${out.limite || ''} leituras de foto deste mês.`);
     if (out._status !== 200 || !out.legivel) throw new Error(out.error === 'ocupado' ? 'A leitura está muito procurada agora.' : 'Não consegui ler essa foto.');
     const g = out.produto, toBase = (v, u) => v == null ? '' : String(/^(kg|l)$/i.test(u) ? v * 1000 : v);
