@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.19';
+const APP_VERSION = '6.20';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -1068,7 +1068,7 @@ function oiFoot() {
   $('oifoot').innerHTML = last
     ? `<button class="btn3" id="oi-go">Continuar</button>
        ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google ? '<button class="btn3 white" id="oi-g">Continuar com Google</button>' : ''}
-       <button class="btn3 white" id="oi-in">Já tenho conta · Entrar</button>`
+       <button class="btn3 white" id="oi-in">Já tenho conta</button>`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
