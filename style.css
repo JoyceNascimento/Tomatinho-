@@ -220,8 +220,8 @@ textarea.field{height:auto;min-height:140px;padding:14px 16px;line-height:1.45;r
 @keyframes tomjump{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-28px) scale(.97,1.04)}}
 .conf{position:absolute;pointer-events:none;top:0;left:0;width:10px;height:10px;border-radius:3px;z-index:40}
 /* toast */
-.toast{position:absolute;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:var(--ink);color:#FFF6E8;border-radius:24px;padding:12px 16px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:10px;transform:translateY(-170%);transition:transform .45s var(--ease);box-shadow:0 10px 30px rgba(46,35,32,.25)}
-.toast.show{transform:none}
+.toast{position:absolute;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:var(--ink);color:#FFF6E8;border-radius:24px;padding:12px 16px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:10px;transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)));visibility:hidden;transition:transform .45s var(--ease),visibility 0s .45s;box-shadow:0 10px 30px rgba(46,35,32,.25)}
+.toast.show{transform:none;visibility:visible;transition:transform .45s var(--ease)}
 .toast .undo{margin-left:auto;color:#FFDCCB;background:none;border:none;font-weight:900;font-size:14px;flex:none}
 /* busca */
 .searchbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border:2px solid var(--rim);border-radius:26px;background:var(--card);box-shadow:var(--shs)}
