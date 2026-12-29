@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.28';
+const APP_VERSION = '6.29';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -549,18 +549,15 @@ $('comogo').onclick = () => {
 };
 
 /* ===== ABERTURA: TCHAUZINHO ===== */
-function splash() {
+function splash() { // só a marca, rápido, e vai direto para o início (sem "Oi" e sem som)
   const s = $('splash'); if (!s) return;
-  const nm = (D.settings.name || '').trim(); $('splasht').textContent = nm && isOnb() ? `Oi, ${nm}!` : 'Oi!';
-  let gone = false;
-  const hide = () => { if (gone) return; gone = true; s.classList.add('out'); setTimeout(() => s.remove(), 500) };
-  // tenta tocar já; se o navegador bloquear o som antes de um toque, toca no primeiro toque na tela
-  setTimeout(() => { if (helloPlayed || !D.settings.sound) return; const a = ac(); if (a && a.state === 'running') { helloPlayed = true; SFX.hello() } }, 380);
-  s.addEventListener('pointerdown', () => setTimeout(hide, 700), { once: true });
-  setTimeout(hide, reduced() ? 700 : 2600);
+  const native = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+  if (native) { s.remove(); return } // no app Android o splash do próprio sistema já mostra o Tomatinho
+  setTimeout(() => { s.classList.add('out'); setTimeout(() => s.remove(), 450) }, reduced() ? 300 : 800);
 }
-let helloPlayed = false;
-document.addEventListener('pointerdown', () => { if (helloPlayed || !D.settings.sound) return; helloPlayed = true; const a = ac(); if (a) a.resume().then(() => SFX.hello()).catch(() => { }) }, { capture: true, once: true });
+
+let helloPlayed = false; // libera o áudio no primeiro toque (sem som de entrada)
+document.addEventListener('pointerdown', () => { helloPlayed = true; const a = ac(); if (a && a.state !== 'running') a.resume().catch(() => { }) }, { capture: true, once: true });
 
 /* ===== META ===== */
 const hasGoal = l => +l.goal > 0;

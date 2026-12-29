@@ -326,3 +326,7 @@ html[data-theme="dark"] .ptag{background:#FFE7A3;color:#2E2320}
 html[data-theme="dark"] .due.bad{background:#4A2420;color:#FFB4A8}html[data-theme="dark"] .due.warn{background:#4A3418;color:#FFCF94}html[data-theme="dark"] .due.ok{background:#1F3A28;color:#A8DDB5}html[data-theme="dark"] .due.ice{background:#183444;color:#A6D6EE}
 .g-art{display:block;width:230px;height:230px;margin:0 auto 8px}.g-tip{display:flex;gap:12px;align-items:center;border-radius:24px;padding:16px 18px;margin-top:22px;font-weight:800;font-size:14px;line-height:1.4;text-align:left}.g-tip.yel{background:#FFF4D6;color:#2E2320}.g-tip.blu{background:#D6ECF6;color:#14465F}
 html[data-theme="dark"] .g-tip.yel{background:#3A3020;color:#FFE7B0}html[data-theme="dark"] .g-tip.blu{background:#183444;color:#BFE3F4}
+.splash-img{position:relative;width:170px;height:auto;animation:hop .5s var(--ease) both}
+.splash-t{letter-spacing:-.5px}
+.splash::before{display:none}
+.splash-t{margin-top:4px}
