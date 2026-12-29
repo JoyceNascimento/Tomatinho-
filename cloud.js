@@ -93,7 +93,7 @@ async function backupNew() {
 }
 let lastProfile = '';
 async function pushProfile() {
-  const s = D.settings, data = { history: D.history, lastBought: D.lastBought, coins: D.coins, cmpMonth: D.cmpMonth || {}, premium: !!D.premium, settings: { name: s.name, email: s.email, lang: s.lang, theme: s.theme, cb: s.cb, sound: s.sound, vibrate: s.vibrate, how: s.how } };
+  const s = D.settings, data = { history: D.history, lastBought: D.lastBought, coins: D.coins, cmpMonth: D.cmpMonth || {}, premium: !!D.premium, home: D.home || [], homeIntro: D.homeIntro || 0, notifOn: !!D.notifOn, settings: { name: s.name, email: s.email, lang: s.lang, theme: s.theme, cb: s.cb, sound: s.sound, vibrate: s.vibrate, how: s.how } };
   const k = JSON.stringify(data); if (k === lastProfile) return;
   const { error } = await sb.from('profiles').upsert({ user_id: me(), data, updated_at: new Date().toISOString() });
   if (!error) lastProfile = k;
@@ -112,6 +112,8 @@ async function restoreAccount() {
     D.coins = Math.max(D.coins || 0, p.coins || 0);
     D.cmpMonth = Object.assign({}, p.cmpMonth || {}, D.cmpMonth || {});
     if (p.premium) D.premium = true;
+    if (Array.isArray(p.home)) { const hid = new Set((D.home || []).map(h => h.id)); D.home = (D.home || []).concat(p.home.filter(h => !hid.has(h.id))); changed = true }
+    if (p.homeIntro) D.homeIntro = 1;
     const ps = p.settings || {}; ['name', 'email', 'how'].forEach(k => { if (!D.settings[k] && ps[k]) { D.settings[k] = ps[k]; changed = true } });
   }
   const ids = (mems || []).map(m => m.list_id).filter(id => !D.lists.some(l => l.cloud === id));

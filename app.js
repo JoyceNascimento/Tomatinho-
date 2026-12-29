@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.27';
+const APP_VERSION = '6.28';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -205,16 +205,16 @@ function eraseStrike(nm) { const s = nm.querySelector('.strike'); if (!s) return
 
 /* ===== NAVEGAÇÃO ===== */
 let curAisle = null, cur = 'inicio', prevTab = 'inicio';
-const SCR = ['inicio', 'lista', 'listas', 'membros', 'insights', 'perfil', 'busca', 'oi', 'como', 'cmp1', 'cmp2', 'cmp3', 'fim'];
-const TABOF = { inicio: 'inicio', lista: 'listas', listas: 'listas', cmp1: 'cmp1', membros: 'membros', insights: 'insights' };
+const SCR = ['inicio', 'lista', 'listas', 'membros', 'casa', 'guardei', 'insights', 'perfil', 'busca', 'oi', 'como', 'cmp1', 'cmp2', 'cmp3', 'fim'];
+const TABOF = { inicio: 'inicio', lista: 'listas', listas: 'listas', cmp1: 'cmp1', membros: 'listas', casa: 'casa', insights: 'insights' };
 function go(s, arg) {
   if (s === 'pe' || s === 'cor') s = 'lista';
   SCR.forEach(k => $('s-' + k).classList.toggle('off', k !== s)); cur = s;
   const t = TABOF[s]; $('tabs').classList.toggle('hide', !t);
   if (t) { prevTab = s; document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') }) }
-  ({ inicio: renderInicio, lista: () => renderLista(arg), listas: renderListas, membros: renderMembros, insights: renderInsights, perfil: renderPerfil, busca: openSearch, oi: renderOi, como: renderComo, cmp1: renderCmp1, cmp2: renderCmp2, cmp3: runCmp3, fim: () => finale(arg) })[s]();
+  ({ inicio: renderInicio, lista: () => renderLista(arg), listas: renderListas, membros: renderMembros, casa: renderCasa, guardei: () => renderGuardei(arg), insights: renderInsights, perfil: renderPerfil, busca: openSearch, oi: renderOi, como: renderComo, cmp1: renderCmp1, cmp2: renderCmp2, cmp3: runCmp3, fim: () => finale(arg) })[s]();
 }
-function rerender() { const f = { inicio: renderInicio, lista: () => renderLista(), listas: renderListas, membros: renderMembros, insights: renderInsights }[cur]; if (f) f() }
+function rerender() { const f = { inicio: renderInicio, lista: () => renderLista(), listas: renderListas, membros: renderMembros, casa: renderCasa, insights: renderInsights }[cur]; if (f) f() }
 function setAv() { const n = (D.settings.name || '').trim(); document.querySelectorAll('.avbtn').forEach(b => { b.textContent = n ? n[0].toUpperCase() : 'T' }) }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { SFX.tap(); buzz(5); const t = b.dataset.tab; if (t === 'cmp1') startCompare(null); else go(t) });
 document.querySelectorAll('.avbtn').forEach(b => b.onclick = () => { SFX.whoosh(); go('perfil') });
@@ -873,7 +873,8 @@ function closePurchase() {
     on.forEach(i => { const k = norm(i.name), prev = D.lastBought[k]; D.lastBought[k] = { name: i.name, t: now, aisle: i.aisle, qty: i.qty, unit: i.unit, price: i.price, count: (prev?.count || 0) + 1 } });
     l.items = l.items.filter(i => !i.on); l.alerts = {};
     const back = l.items.filter(i => i.later); back.forEach(i => delete i.later); backMsg = back.length ? `Voltaram para a lista: ${back.map(i => esc(i.name.toLowerCase())).join(', ')}.` : '';
-    D.coins += 30; save(); closeSheet(); go('fim', { paid, goal: l.goal, n: on.length, list: l.name, lid: l.id, hid: D.history[D.history.length - 1].id, people: peopleOf(l) });
+    const moved = toHome(on);
+    D.coins += 30; save(); closeSheet(); go('fim', { paid, moved, goal: l.goal, n: on.length, list: l.name, lid: l.id, hid: D.history[D.history.length - 1].id, people: peopleOf(l) });
   };
 }
 function countTo(el, to, fmt, dur) { const st = performance.now(); let last = -1; const step = t => { const p = Math.min(1, (t - st) / dur), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = fmt(v); if (v !== last) { if (v % 2 === 0) SFX.tick(); last = v } if (p < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) }
@@ -886,7 +887,9 @@ const GROC = [
   '<svg viewBox="0 0 40 40"><path d="M4 30 L34 14 L36 30 Z" fill="#FFDE97" stroke="#3B2A20" stroke-width="3" stroke-linejoin="round"/><circle cx="22" cy="25" r="2.5" fill="#E0A93A"/><circle cx="30" cy="22" r="2" fill="#E0A93A"/></svg>',
   '<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="13" fill="#7DBB6C" stroke="#3B2A20" stroke-width="3"/><path d="M12 20 q8 -6 16 0 M13 26 q7 -5 14 0" stroke="#4E8A47" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
 ];
+let lastFim = null;
 function finale(r) {
+  lastFim = r; $('again').textContent = I18N.t(r && r.moved ? 'Concluir' : 'Voltar para o início');
   const goal = +r.goal > 0, ok = !goal || r.paid <= r.goal;
   $('fimmsg').innerHTML = !goal ? `Você gastou ${money(r.paid)} nesta compra.` : ok ? `Você ficou ${money(r.goal - r.paid)} abaixo da meta.${streak() ? `<br>Sequência: ${streak()} ${streak() === 1 ? 'mês' : 'meses'} na meta.` : ''}` : `Passou ${money(r.paid - r.goal)} da meta.<br>Mês que vem a gente acerta!`;
   $('t2l').textContent = !goal ? 'GASTO' : ok ? 'ECONOMIA' : 'ACIMA';
@@ -916,6 +919,163 @@ function finale(r) {
   setTimeout(() => $('fimbtn').classList.add('in'), base + 1500);
   renderSplit(r); setTimeout(() => $('split').classList.add('in'), base + 1300);
 }
+/* ===== EM CASA (validade) ===== */
+const PLACES = { geladeira: 'Geladeira', congelador: 'Congelador', armario: 'Armário', fruteira: 'Fruteira' };
+const SHELF = [ // [regra, lugar, dias] — estimativa conservadora; a pessoa ajusta depois
+  [/leite condensado|creme de leite em caixa|leite em p[oó]/, 'armario', 180],
+  [/frango|carne|bife|patinho|alcatra|picanha|cox[aã]o|maminha|lingui[cç]a|peixe|salm[aã]o|til[aá]pia|porco|lombo|costela|hamb[uú]rguer|alm[oô]ndega|mo[ií]da|fil[eé]|cora[cç][aã]o|bacon/, 'congelador', 90],
+  [/presunto|mortadela|salame|peito de peru|apresuntado/, 'geladeira', 5],
+  [/iogurte|coalhada|kefir/, 'geladeira', 10], [/leite/, 'geladeira', 7],
+  [/queijo|mu[cç]arela|mussarela|requeij[aã]o|ricota|cottage/, 'geladeira', 15], [/manteiga|margarina/, 'geladeira', 60],
+  [/ovo/, 'geladeira', 21], [/creme de leite|nata|chantilly/, 'geladeira', 10],
+  [/p[aã]o|bisnaguinha|bolo|torrada fresca/, 'armario', 5],
+  [/alface|r[uú]cula|couve|espinafre|agri[aã]o|cheiro|salsinha|coentro|cebolinha|hortel[aã]|manjeric[aã]o/, 'geladeira', 4],
+  [/morango|uva|framboesa|amora|mirtilo/, 'geladeira', 4], [/banana/, 'fruteira', 4],
+  [/batata|cebola|alho|ab[oó]bora|mandioca|inhame/, 'armario', 20],
+  [/cenoura|abobrinha|pepino|piment[aã]o|br[oó]colis|couve-flor|vagem|berinjela|beterraba|chuchu/, 'geladeira', 7],
+  [/tomate/, 'fruteira', 5], [/abacate|mam[aã]o|manga|ma[cç][aã]|p[eê]ra|laranja|lim[aã]o|abacaxi|melancia|mel[aã]o|kiwi|tangerina|mexerica|maracuj[aá]/, 'fruteira', 7],
+];
+const AISLE_SHELF = { 'Hortifrúti': ['fruteira', 5], 'Laticínios': ['geladeira', 10], 'Carnes': ['congelador', 90], 'Padaria': ['armario', 5], 'Congelados': ['congelador', 90] };
+const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() };
+function estimateShelf(i) {
+  const n = (i.name || '').toLowerCase();
+  for (const [re, place, days] of SHELF) if (re.test(n)) return { place, days };
+  const a = AISLE_SHELF[i.aisle]; return a ? { place: a[0], days: a[1] } : null;
+}
+function toHome(items) {
+  D.home = D.home || []; let moved = 0; const now = Date.now();
+  items.forEach(i => {
+    const e = estimateShelf(i); if (!e) return;
+    D.home.push({ id: uid(), name: i.name, aisle: i.aisle, place: e.place, exp: dayStart(now) + e.days * DAY, est: true, added: now });
+    moved++;
+  });
+  if (moved) Notif.sync();
+  return moved;
+}
+const daysLeft = h => Math.round((dayStart(h.exp) - dayStart(Date.now())) / DAY);
+function dueLabel(h) {
+  const d = daysLeft(h), ap = h.est ? '≈ ' : '';
+  if (d < 0) return ['Venceu', 'bad']; if (d === 0) return ['Hoje', 'bad']; if (d === 1) return [ap + 'Amanhã', 'bad'];
+  if (d <= 3) return [`${ap}${h.est ? d + ' dias' : 'Em ' + d + ' dias'}`, 'warn'];
+  if (d >= 60) return [`${ap}${Math.round(d / 30)} meses`, h.place === 'congelador' ? 'ice' : 'ok'];
+  return [`${ap}${d} dias`, h.place === 'congelador' ? 'ice' : 'ok'];
+}
+const fmtDay = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const isoDay = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
+const fromIso = s => { const [y, m, d] = (s || '').split('-').map(Number); return y ? new Date(y, m - 1, d).getTime() : 0 };
+let casaFilter = 'todos';
+function renderCasa() {
+  const all = (D.home || []).slice().sort((x, y) => x.exp - y.exp), list = all.filter(h => casaFilter === 'todos' || h.place === casaFilter || (casaFilter === 'armario' && h.place === 'fruteira'));
+  const camBtn = `<button class="casa-cam" id="ca-cam">${svgI('camera').replace('<svg', '<svg width="24" height="24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span style="text-align:left"><b>Fotografar validade</b><small>Eu leio a data e coloco no item</small></span></button>`;
+  let h = `<div class="help" style="margin:-4px 4px 14px">O que vence primeiro aparece no topo.</div>${camBtn}`;
+  if (!all.length) {
+    h += `<div style="text-align:center;padding:18px 8px 0"><img src="img/em-casa.png" alt="" style="width:190px;height:190px"><div class="h1" style="font-size:20px;margin-top:6px">Nada por aqui ainda</div><div class="help" style="margin-top:6px">Quando você fechar uma compra, guardo aqui o que pode estragar e te aviso antes de vencer.</div></div><button class="btn3 white" id="ca-add" style="margin-top:16px">Anotar item à mão</button>`;
+    $('cbody').innerHTML = h; $('ca-cam').onclick = validityPhoto; $('ca-add').onclick = () => homeItemSheet(null); return;
+  }
+  h += `<div class="chips" style="margin:14px 0 4px;flex-wrap:nowrap;overflow-x:auto">${[['todos', 'Todos'], ['geladeira', 'Geladeira'], ['congelador', 'Congelador'], ['armario', 'Armário']].map(([k, t]) => `<button class="chip ${casaFilter === k ? 'on' : ''}" data-cf="${k}">${t}</button>`).join('')}</div>`;
+  const row = x => { const [lab, kind] = dueLabel(x); return `<button class="row" data-hi="${x.id}"><div class="tx"><div class="t1">${esc(x.name)}</div><div class="t2">${PLACES[x.place] || ''} · ${x.est ? 'data estimada' : 'vence ' + fmtDay(x.exp)}</div></div><span class="due ${kind}">${esc(lab)}</span></button>` };
+  const soon = list.filter(x => daysLeft(x) <= 3), ok = list.filter(x => daysLeft(x) > 3);
+  if (soon.length) h += `<div class="sech">Vence logo</div><div class="card list">${soon.map(row).join('')}</div>`;
+  if (ok.length) h += `<div class="sech">Tudo certo</div><div class="card list">${ok.map(row).join('')}</div>`;
+  if (!list.length) h += `<div class="help" style="margin:18px 4px">Nada guardado aqui.</div>`;
+  h += `<button class="btn3 white" id="ca-add" style="margin-top:16px">Anotar item à mão</button><div class="help" style="font-size:13px;margin:12px 4px 0">Toque num item para anotar a data, marcar “Usei” ou “Estragou”.</div>`;
+  $('cbody').innerHTML = h;
+  $('ca-cam').onclick = validityPhoto; $('ca-add').onclick = () => homeItemSheet(null);
+  document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { casaFilter = b.dataset.cf; SFX.tap(); renderCasa() });
+  document.querySelectorAll('[data-hi]').forEach(b => b.onclick = () => homeItemSheet(D.home.find(x => x.id === b.dataset.hi)));
+}
+function placeSeg(cur) { return `<div class="seg" id="hm-pl">${['geladeira', 'congelador', 'armario'].map(k => `<button type="button" data-pl="${k}" class="${cur === k || (k === 'armario' && cur === 'fruteira') ? 'on' : ''}" style="flex:1">${PLACES[k]}</button>`).join('')}</div>` }
+function wirePlace(o) { document.querySelectorAll('#hm-pl [data-pl]').forEach(b => b.onclick = () => { o.place = b.dataset.pl; document.querySelectorAll('#hm-pl [data-pl]').forEach(x => x.classList.toggle('on', x === b)); SFX.tap() }) }
+// confirmar/editar um item (da foto, à mão ou tocando num item)
+function homeItemSheet(item, read) {
+  const isNew = !item, o = { place: item ? item.place : (read && read.place) || 'geladeira' };
+  const date = read && read.date ? read.date : item ? isoDay(item.exp) : isoDay(Date.now() + 7 * DAY);
+  const name = item ? item.name : (read && read.name) || '';
+  const sug = [...new Set((D.home || []).map(x => x.name).concat(Object.values(D.lastBought || {}).map(x => x.name)))].slice(0, 40);
+  const title = read ? 'Validade' : isNew ? 'Anotar validade' : esc(item.name);
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:56px;height:56px;flex:none"><div><div class="h" style="font-size:22px">${title}</div><div style="font-weight:700;color:var(--mut);font-size:14px">${read ? 'Li a data na foto. Confira e ajuste se precisar.' : item && item.est ? 'A data é uma estimativa. Ajuste se souber a certa.' : 'Eu te aviso antes de vencer.'}</div></div></div>
+   <div><div class="flab">Vence em</div><input class="field" id="hm-d" type="date" value="${date}"><div id="hm-left" style="font-weight:800;font-size:13px;margin:6px 6px 0;color:var(--okd)"></div></div>
+   <div><div class="flab">Qual produto é?</div><input class="field" id="hm-n" list="hm-sug" autocomplete="off" placeholder="Ex.: Iogurte natural" value="${esc(name)}"><datalist id="hm-sug">${sug.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
+   <div><div class="flab">Onde vai guardar?</div>${placeSeg(o.place)}</div>
+   <button class="btn3" id="hm-ok">Salvar</button>
+   ${item ? `<div style="display:flex;gap:10px"><button class="btn3 white" id="hm-used" style="flex:1">Usei</button><button class="btn3 white" id="hm-bad" style="flex:1">Estragou</button></div>` : read ? `<button class="btn3 ghost" id="hm-again" style="color:var(--red)">Fotografar outro item</button>` : `<button class="btn3 ghost" id="hm-x">Cancelar</button>`}`);
+  wirePlace(o);
+  const left = () => { const t = fromIso($('hm-d').value); if (!t) { $('hm-left').textContent = ''; return } const d = Math.round((t - dayStart(Date.now())) / DAY); $('hm-left').textContent = d < 0 ? 'Já venceu' : d === 0 ? 'Vence hoje' : d === 1 ? 'Vence amanhã' : `Daqui a ${d} dias`; $('hm-left').style.color = d <= 1 ? 'var(--red)' : 'var(--okd)' };
+  $('hm-d').oninput = left; left();
+  if (!name) setTimeout(() => $('hm-n').focus(), 250);
+  const save1 = () => {
+    const n = $('hm-n').value.trim(), t = fromIso($('hm-d').value);
+    if (!n) { restart($('hm-n'), 'shake'); toast('Escreva qual produto é.'); return false }
+    if (!t) { restart($('hm-d'), 'shake'); return false }
+    D.home = D.home || [];
+    let x = item || D.home.find(h => norm(h.name) === norm(n) && h.est);
+    if (!x) { x = { id: uid(), name: n, added: Date.now() }; D.home.push(x) }
+    Object.assign(x, { name: n, exp: t, est: false, place: o.place }); save(); Notif.sync(); SFX.add(); return true;
+  };
+  $('hm-ok').onclick = () => { if (save1()) { closeSheet(); if (cur === 'casa') renderCasa(); else go('casa'); toast('Validade anotada. Eu te aviso antes de vencer.') } };
+  const done = st => { D.homeLog = (D.homeLog || []).concat([{ name: item.name, st, t: Date.now() }]).slice(-300); D.home = D.home.filter(h => h.id !== item.id); save(); Notif.sync(); closeSheet(); renderCasa(); if (st === 'usei') { SFX.fanfare(); toast('Boa! Nada desperdiçado. 🍅') } else toast('Tudo bem, na próxima eu aviso antes.') };
+  if ($('hm-used')) { $('hm-used').onclick = () => done('usei'); $('hm-bad').onclick = () => done('estragou') }
+  if ($('hm-again')) $('hm-again').onclick = () => { if (save1()) validityPhoto() };
+  if ($('hm-x')) $('hm-x').onclick = closeSheet;
+}
+function validityPhoto() {
+  if (!iaReady()) return;
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe a validade</div></div>
+    <div class="help">Mostre bem de perto a data impressa na embalagem, com boa luz.</div>
+    <label class="btn3" for="vd-in" style="cursor:pointer">${svgI('camera').replace('<svg', '<svg width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')} Tirar foto</label>
+    <input type="file" id="vd-in" accept="image/*" capture="environment" class="sr">
+    <label class="btn3 white" for="vd-gal" style="cursor:pointer">Escolher da galeria</label><input type="file" id="vd-gal" accept="image/*" class="sr">
+    <button class="btn3 ghost" id="vd-hand">Prefiro anotar à mão</button>`);
+  $('vd-hand').onclick = () => homeItemSheet(null);
+  const run = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/curioso.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo a validade…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
+    try {
+      const out = await callIA(await shrinkImage(f, 1200), 'validade');
+      if (out._status === 401) { if (!window.Cloud.signedIn()) { closeSheet(); window.Cloud.login(); return } return photoErr('Não consegui conectar agora. Confira a internet e tente de novo.') }
+      if (out._status === 429) return photoErr(`Você já usou as ${out.limite || ''} leituras de foto deste mês. Dá para anotar à mão.`);
+      if (out._status !== 200) return photoErr('Não consegui ler agora. Tente de novo em instantes.');
+      if (!out.legivel) return photoErr('Não achei a data nessa foto. Tente mais de perto, com boa luz, ou anote à mão.');
+      const m = out.produto && (D.home || []).find(h => norm(h.name).includes(norm(out.produto).split(' ')[0]));
+      homeItemSheet(null, { date: out.validade, name: m ? m.name : out.produto || '', place: m ? m.place : null });
+    } catch (x) { photoErr('Não consegui enviar a foto. Confira a internet e tente de novo.') }
+  };
+  $('vd-in').onchange = run; $('vd-gal').onchange = run;
+}
+// tela depois de fechar a compra
+function renderGuardei(n) {
+  const first = !D.homeIntro;
+  $('gbody').innerHTML = `<img src="img/em-casa.png" alt="" class="g-art"><div class="h1" style="font-size:26px;text-align:center;line-height:1.15">Suas compras já<br>estão em casa!</div>
+   <div class="help" style="text-align:center;margin:10px 8px 0">Guardei ${n === 1 ? 'o item que pode estragar' : `os ${n} itens que podem estragar`} em Em casa, com uma validade aproximada. Carnes no congelador duram bem mais.</div>
+   <div class="g-tip ${first ? 'yel' : 'blu'}">${first ? `<svg viewBox="0 0 24 24" width="26" height="26" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Eu te aviso antes de vencer, para você usar tudo e nada estragar. É só ativar as notificações.</span>` : `${svgI('camera').replace('<svg', '<svg width="26" height="26" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span>Quer lembretes certeiros? Em Em casa, tire uma foto da validade ou anote a data de cada produto.</span>`}</div>`;
+  $('g-go').textContent = I18N.t(first ? 'Ativar notificações' : 'Ir para Em casa'); $('g-no').textContent = I18N.t(first ? 'Agora não' : 'Depois');
+  $('g-go').onclick = async () => { SFX.tap(); if (first) { D.homeIntro = 1; save(); const ok = await Notif.enable(); toast(ok ? 'Pronto! Eu te aviso antes de vencer.' : Notif.native() ? 'Sem permissão. Dá para ativar depois nas configurações do celular.' : 'Os lembretes chegam no app do Tomatinho da Play Store.', 3800) } go('casa') };
+  $('g-no').onclick = () => { D.homeIntro = 1; save(); go('inicio'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
+}
+// lembretes no celular (app da Play Store)
+const Notif = {
+  plugin() { try { return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins.LocalNotifications } catch (e) { return null } },
+  native() { return !!this.plugin() },
+  async enable() { const p = this.plugin(); if (!p) return false; try { const r = await p.requestPermissions(); D.notifOn = r.display === 'granted'; save(); if (D.notifOn) await this.sync(); return D.notifOn } catch (e) { return false } },
+  async sync() {
+    const p = this.plugin(); if (!p || !D.notifOn) return;
+    try {
+      const pend = await p.getPending(); if (pend.notifications.length) await p.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+      const byDay = {}, now = Date.now();
+      (D.home || []).forEach(h => [[1, 'amanhã'], [0, 'hoje']].forEach(([before, word]) => {
+        const at = dayStart(h.exp) - before * DAY + 9 * 36e5; if (at <= now) return;
+        (byDay[at] = byDay[at] || { word, items: [] }).items.push(h.name.toLowerCase());
+      }));
+      const list = Object.keys(byDay).map(Number).sort((a, b) => a - b).slice(0, 48).map(at => {
+        const g = byDay[at], it = g.items, one = it.length === 1;
+        return { id: Number(isoDay(at).replace(/-/g, '')) * 10 + (g.word === 'hoje' ? 1 : 0), title: one ? `${it[0][0].toUpperCase() + it[0].slice(1)} vence ${g.word}` : `${it.length} itens vencem ${g.word}`, body: one ? 'Que tal usar hoje? 🍅' : `${it.slice(0, 3).join(', ')}${it.length > 3 ? '…' : ''}. Que tal usar hoje? 🍅`, schedule: { at: new Date(at), allowWhileIdle: true }, extra: { go: 'casa' } };
+      });
+      if (list.length) await p.schedule({ notifications: list });
+    } catch (e) { }
+  },
+};
+try { const p = Notif.plugin(); if (p) p.addListener('localNotificationActionPerformed', () => { if (isOnb()) go('casa') }) } catch (e) { }
+
 /* ===== DIVIDIR A CONTA ===== */
 let SPL = null;
 function renderSplit(r) {
@@ -1023,7 +1183,7 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (D && (D.settings.theme || 'auto') === 'auto') applyTheme() });
 let backMsg = '';
-$('again').onclick = () => { curAisle = null; go('inicio'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
+$('again').onclick = () => { curAisle = null; if (lastFim && lastFim.moved) { go('guardei', lastFim.moved); return } go('inicio'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
 
 /* ===== SHEET / TOAST / CONFETE ===== */
 let lastFocus = null;
