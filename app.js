@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.18';
+const APP_VERSION = '6.19';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -1067,12 +1067,15 @@ function oiFoot() {
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
     ? `<button class="btn3" id="oi-go">Continuar</button>
-       <button class="btn3 white" id="oi-in">Já tenho conta · Entrar com e-mail</button>`
+       ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google ? '<button class="btn3 white" id="oi-g">Continuar com Google</button>' : ''}
+       <button class="btn3 white" id="oi-in">Já tenho conta · Entrar</button>`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
   const chk = () => { const b = $('oi-go'); if (b) b.disabled = !($('oi-name').value.trim() && okMail($('oi-mail').value)) }; $('oi-name').oninput = chk; $('oi-mail').oninput = chk; chk();
-  $('oi-go').onclick = () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio'); if (first) setTimeout(() => toast('Tudo pronto! Toque em Criar lista para começar.', 3600), 900) };
+  $('oi-go').onclick = async () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio');
+    if (first && window.Cloud && window.Cloud.confirmEmail && D.settings.email) { const ok = await window.Cloud.confirmEmail(D.settings.email); if (!ok) toast('Tudo pronto! Toque em Criar lista para começar.', 3600) } else if (first) setTimeout(() => toast('Tudo pronto! Toque em Criar lista para começar.', 3600), 900) };
+  const gb = $('oi-g'); if (gb) gb.onclick = () => { done(); if (window.Cloud) window.Cloud.google(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
   $('oi-in').onclick = () => { ac(); SFX.plink(); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
 }
 

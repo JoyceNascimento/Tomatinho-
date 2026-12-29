@@ -136,3 +136,14 @@ begin
 end $$;
 revoke all on function public.ai_use(text, int) from public, anon;
 grant execute on function public.ai_use(text, int) to authenticated;
+
+-- Backup da conta: histórico, pontos e preferências de cada pessoa (as listas ficam em lists/items).
+create table if not exists public.profiles (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "meu perfil" on public.profiles;
+create policy "meu perfil" on public.profiles for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.profiles to authenticated;

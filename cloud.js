@@ -50,9 +50,17 @@ function codeSheet(email) {
 
 /* ===== SINCRONIZAR ===== */
 async function sync() {
-  const l = LL(); if (!user || !l.cloud || attached !== l.cloud) return;
+  if (!user) return;
   if (busy) { again = true; return } busy = true;
   try {
+    if (real()) await backupNew();
+    for (const l of D.lists) if (l.cloud && l.snap && (attached === l.cloud || l.mine)) await syncList(l);
+    if (real()) await pushProfile();
+  } catch (e) { console.warn('sync', e) }
+  finally { busy = false; if (again) { again = false; setTimeout(sync, 300) } }
+}
+async function syncList(l) {
+  {
     l.snap = l.snap || {}; const ups = [], dels = [];
     for (const i of l.items) {
       const k = keyOf(i); if (l.snap[i.id] === k) continue;
@@ -69,10 +77,56 @@ async function sync() {
     const lk = JSON.stringify([l.name, +l.goal]);
     if (l.snapList !== lk) { const { error } = await sb.from('lists').update({ name: l.name, goal: l.goal, updated_at: new Date().toISOString() }).eq('id', l.cloud); if (error) throw error; l.snapList = lk }
     if (ups.length || dels.length) saveLocal();
-  } catch (e) { console.warn('sync', e) }
-  finally { busy = false; if (again) { again = false; setTimeout(sync, 300) } }
+  }
 }
 window.cloudSync = sync;
+
+/* ===== BACKUP DA CONTA (todas as listas + histórico) ===== */
+// toda lista deste aparelho vira lista da conta, mesmo sem convidar ninguém
+async function backupNew() {
+  for (const l of D.lists) if (!l.cloud) {
+    const { data, error } = await sb.from('lists').insert({ name: l.name, goal: +l.goal || 0, owner: me() }).select().single();
+    if (error) { console.warn('backup', error); return }
+    await sb.from('list_members').update({ display_name: myName() }).eq('list_id', data.id).eq('user_id', me());
+    l.cloud = data.id; l.snap = {}; l.snapList = null; l.mine = true; saveLocal();
+  }
+}
+let lastProfile = '';
+async function pushProfile() {
+  const s = D.settings, data = { history: D.history, lastBought: D.lastBought, coins: D.coins, cmpMonth: D.cmpMonth || {}, premium: !!D.premium, settings: { name: s.name, email: s.email, lang: s.lang, theme: s.theme, cb: s.cb, sound: s.sound, vibrate: s.vibrate, how: s.how } };
+  const k = JSON.stringify(data); if (k === lastProfile) return;
+  const { error } = await sb.from('profiles').upsert({ user_id: me(), data, updated_at: new Date().toISOString() });
+  if (!error) lastProfile = k;
+}
+// ao entrar na conta (novo celular ou reinstalação): traz tudo de volta
+async function restoreAccount() {
+  const [{ data: prof }, { data: mems }] = await Promise.all([
+    sb.from('profiles').select('data').eq('user_id', me()).maybeSingle(),
+    sb.from('list_members').select('list_id').eq('user_id', me())]);
+  let changed = false;
+  if (prof && prof.data) {
+    const p = prof.data, ids = new Set(D.history.map(h => h.id));
+    (p.history || []).forEach(h => { if (!ids.has(h.id)) { D.history.push(h); changed = true } });
+    D.history.sort((a, b) => (a.date || 0) - (b.date || 0));
+    D.lastBought = Object.assign({}, p.lastBought || {}, D.lastBought);
+    D.coins = Math.max(D.coins || 0, p.coins || 0);
+    D.cmpMonth = Object.assign({}, p.cmpMonth || {}, D.cmpMonth || {});
+    if (p.premium) D.premium = true;
+    const ps = p.settings || {}; ['name', 'email', 'how'].forEach(k => { if (!D.settings[k] && ps[k]) { D.settings[k] = ps[k]; changed = true } });
+  }
+  const ids = (mems || []).map(m => m.list_id).filter(id => !D.lists.some(l => l.cloud === id));
+  if (ids.length) {
+    const [{ data: lists }, { data: rows }] = await Promise.all([sb.from('lists').select('*').in('id', ids), sb.from('items').select('*').in('list_id', ids).eq('deleted', false)]);
+    for (const x of lists || []) {
+      const items = (rows || []).filter(r => r.list_id === x.id).map(r => fromRow(r)), snap = {}; items.forEach(i => snap[i.id] = keyOf(i));
+      D.lists.push({ id: Math.random().toString(36).slice(2, 9), name: x.name, goal: +x.goal || 0, items, created: Date.parse(x.created_at) || Date.now(), cloud: x.id, snap, snapList: JSON.stringify([x.name, +x.goal || 0]), mine: x.owner === me() });
+      changed = true;
+    }
+    if (!D.active || !D.lists.some(l => l.id === D.active)) D.active = D.lists[0] && D.lists[0].id;
+  }
+  if (changed) { saveLocal(); setAv(); rerender(); toast('Suas listas voltaram! ✓', 3200) }
+  D.lists.forEach(l => { if (l.cloud && l.mine === undefined) l.mine = true });
+}
 
 async function attach(l) {
   if (!user || !l.cloud) return;
@@ -126,7 +180,7 @@ async function share() {
   const { data, error } = await sb.from('lists').insert({ name: l.name, goal: l.goal, owner: me() }).select().single();
   if (error) { toast('Não consegui compartilhar: ' + esc(error.message)); return }
   await sb.from('list_members').update({ display_name: myName() }).eq('list_id', data.id).eq('user_id', me());
-  l.cloud = data.id; l.snap = {}; l.snapList = null; saveLocal();
+  l.cloud = data.id; l.snap = {}; l.snapList = null; l.mine = true; saveLocal();
   await attach(l); await sync(); SFX.fanfare(); inviteSheet();
 }
 function inviteSheet() {
@@ -164,7 +218,29 @@ async function leave() {
 }
 
 /* ===== MENU ===== */
+function confirmEmail(email) {
+  return new Promise(async res => {
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) { toast('Não consegui enviar o código agora. Você pode confirmar depois no Perfil.'); res(false); return }
+    openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" style="width:64px;height:64px;flex:none" alt=""><div class="h" style="font-size:22px">Confirme seu e-mail</div></div>
+     <div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.45">Mandei um código para <b>${esc(email)}</b>. Assim suas listas ficam salvas: se trocar de celular ou reinstalar o app, é só entrar de novo.</div>
+     <input class="field h" id="ce-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código" style="font-size:26px;text-align:center;letter-spacing:4px">
+     <button class="btn3" id="ce-ok">Confirmar</button><button class="btn3 ghost" id="ce-skip">Fazer depois</button>`);
+    $('ce-skip').onclick = () => { closeSheet(); res(false) };
+    $('ce-ok').onclick = async () => {
+      const token = $('ce-code').value.replace(/\D/g, ''); if (token.length < 6) { restart($('ce-code'), 'shake'); return }
+      $('ce-ok').disabled = true;
+      const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) { $('ce-ok').disabled = false; restart($('ce-code'), 'shake'); toast('Código inválido ou vencido.'); return }
+      closeSheet(); res(true);
+    };
+  });
+}
+
 window.Cloud = {
+  confirmEmail,
+  google() { return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }) },
+  email() { return real() ? user.email : '' },
   login() { loginSheet() },
   signedIn() { return real() },
   // sessão para a IA: usa a conta com e-mail, se houver; senão cria uma sessão anônima, sem pedir nada à pessoa
@@ -186,16 +262,19 @@ window.Cloud = {
   },
   menu(box) {
     const l = LL(), row = (id, t) => `<button class="row" id="${id}">${t}</button>`;
-    box.innerHTML = `<div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!l.id ? '' : !l.cloud ? row('cl-share', `Compartilhar “${esc(l.name)}”`)
+    const acct = real() ? `<div class="row" style="cursor:default"><div class="tx"><div class="t1">Listas salvas na sua conta ✓</div><div class="t2">${esc(user.email || '')}</div></div></div>` : row('cl-save', `<div class="tx"><div class="t1">Salvar minhas listas na conta</div><div class="t2">Para trocar de celular ou reinstalar sem perder nada</div></div>`);
+    box.innerHTML = `<div class="card" style="overflow:hidden;margin-bottom:12px">${acct}</div><div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!l.id ? '' : !l.cloud ? row('cl-share', `Compartilhar “${esc(l.name)}”`)
         : row('cl-inv', 'Convidar alguém') + row('cl-leave', 'Parar de compartilhar neste aparelho')}${real() ? row('cl-out', `Sair da conta <span style="margin-left:auto;font-size:13px;color:var(--mut)">${esc(user.email || '')}</span>`) : ''}</div>`;
     const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
-    on('cl-share', () => window.Cloud.invite()); on('cl-inv', inviteSheet); on('cl-leave', leave);
+    on('cl-share', () => window.Cloud.invite());
+    on('cl-save', () => { if (D.settings.email) confirmEmail(D.settings.email); else loginSheet('Salvar minhas listas') }); on('cl-inv', inviteSheet); on('cl-leave', leave);
     on('cl-out', async () => { await sb.auth.signOut(); toast('Você saiu da conta. A lista continua neste aparelho.'); closeSheet() });
   }
 };
 
 /* ===== INÍCIO ===== */
 async function afterLogin() {
+  if (real()) { try { await restoreAccount() } catch (e) { console.warn('restore', e) } setTimeout(sync, 200) }
   const inv = pendingInvite();
   if (wantShare && !inv) { wantShare = false; closeSheet(); if (!LL().cloud) await share(); else { await attach(LL()); inviteSheet() } return }
   if (inv) await joinFromLink(inv);
