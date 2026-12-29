@@ -174,6 +174,7 @@
     ['Suas listas voltaram! ✓', 'Your lists are back! ✓', '¡Tus listas volvieron! ✓'], ['Listas salvas na sua conta ✓', 'Lists saved to your account ✓', 'Listas guardadas en tu cuenta ✓'], ['Salvar minhas listas na conta', 'Save my lists to my account', 'Guardar mis listas en la cuenta'], ['Para trocar de celular ou reinstalar sem perder nada', 'To switch phones or reinstall without losing anything', 'Para cambiar de celular o reinstalar sin perder nada'],
     ['Não consegui enviar o código agora. Você pode confirmar depois no Perfil.', "I couldn't send the code now. You can confirm later in Profile.", 'No pude enviar el código ahora. Puedes confirmarlo después en Perfil.'],
     ['Com o e-mail confirmado, suas listas ficam salvas na sua conta.', 'Once your email is confirmed, your lists are saved to your account.', 'Con el correo confirmado, tus listas quedan guardadas en tu cuenta.'],
+    ['Termos', 'Terms', 'Términos'],
     ['Política de privacidade', 'Privacy policy', 'Política de privacidad'],
     ['Já tenho conta', 'I have an account', 'Ya tengo cuenta'],
     ['🥬 Hortifrúti', '🥬 Produce', '🥬 Verduras'], ['🧀 Laticínios', '🧀 Dairy', '🧀 Lácteos'], ['✓ Marco marcou arroz', '✓ Marco checked rice', '✓ Marco marcó arroz'], ['R$ 812 de R$ 1.000', 'R$ 812 of R$ 1,000', 'R$ 812 de R$ 1.000'], ['Faz 2 meses: leite?', '2 months: milk?', 'Hace 2 meses: ¿leche?'],
