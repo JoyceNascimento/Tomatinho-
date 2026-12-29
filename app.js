@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.15';
+const APP_VERSION = '6.16';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -20,11 +20,11 @@ function paywall(why = 'geral') {
         <button class="card pl ${plan === 'ano' ? 'on' : ''}" data-p="ano" style="flex:1;padding:14px;text-align:left;position:relative"><span class="tag" style="position:absolute;top:-10px;right:10px;background:var(--grn);color:var(--grni)">Economize 50%</span><div style="font-weight:800;font-size:13px;color:var(--mut)">Anual</div><div style="font-weight:900;font-size:20px">R$ 59,90</div><div style="font-weight:700;font-size:12px;color:var(--mut)">R$ 4,99 por mês</div></button>
         <button class="card pl ${plan === 'mes' ? 'on' : ''}" data-p="mes" style="flex:1;padding:14px;text-align:left"><div style="font-weight:800;font-size:13px;color:var(--mut)">Mensal</div><div style="font-weight:900;font-size:20px">R$ 9,90</div><div style="font-weight:700;font-size:12px;color:var(--mut)">por mês</div></button>
       </div>
-      <button class="btn3 red" id="pw-go">Assinar o Premium</button>
-      <div class="help" style="font-size:12px;text-align:center;margin-top:-6px">Cancele quando quiser pela Play Store.</div>
+      <button class="btn3 red" id="pw-go">Experimentar grátis</button>
+      <div class="help" style="font-size:12px;text-align:center;margin-top:-6px">Liberado de graça enquanto o app está em teste.</div>
       <button class="btn3 ghost" id="pw-x">Agora não</button>`);
     document.querySelectorAll('.pl').forEach(b => b.onclick = () => { plan = b.dataset.p; SFX.plink(); document.querySelectorAll('.pl').forEach(x => x.classList.toggle('on', x === b)) });
-    $('pw-go').onclick = () => { SFX.tuck(); toast('A assinatura fica disponível quando o app chegar à Play Store.', 3800) };
+    $('pw-go').onclick = () => { D.premium = true; save(); closeSheet(); SFX.fanfare(); burst($('app'), 18); toast('Premium liberado! Aproveite a foto da lista e o comparador.', 3800); rerender(); if (cur === 'cmp1') renderCmp1(); if (cur === 'perfil') renderPerfil() };
     $('pw-x').onclick = closeSheet;
   };
   SFX.whoosh(); draw();
