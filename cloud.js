@@ -153,6 +153,7 @@ async function leave() {
 window.Cloud = {
   login() { loginSheet() },
   signedIn() { return !!user },
+  async token() { const { data } = await sb.auth.getSession(); return data.session ? data.session.access_token : null },
   async deleteAccount() { // apaga o usuário no Supabase (listas dele somem em cascata) e sai da conta
     if (!user) return;
     if (chan) { sb.removeChannel(chan); chan = null }

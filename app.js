@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.13';
+const APP_VERSION = '6.15';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -353,10 +353,78 @@ function createListSheet() {
   const mk = () => { const n = $('cl-name').value.trim() || I18N.t('Nova lista'); const l = newList(n); D.active = l.id; save(); return l };
   document.querySelectorAll('[data-how]').forEach(b => b.onclick = () => {
     const how = b.dataset.how;
-    if (how === 'photo') { if (!isPremium()) { paywall('foto'); return } SFX.tuck(); toast('Ler foto da lista chega em breve. Por enquanto, cole ou digite.', 3600); return }
+    if (how === 'photo') { if (!isPremium()) { paywall('foto'); return } photoFlow($('cl-name').value); return }
     if (how === 'zero') { const l = mk(); closeSheet(); SFX.add(); go('lista'); toast(`Lista “${esc(l.name)}” criada.`); setTimeout(() => $('qa').focus(), 400); return }
     const name = $('cl-name').value; pasteSheet(name);
   });
+}
+/* ===== FOTO DA LISTA (Gemini via Supabase) ===== */
+function shrinkImage(file, max = 1400) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .82)) };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')) }; im.src = url;
+  });
+}
+async function callIA(dataUrl, mode) {
+  const cfg = window.TOMATINHO_CONFIG || {}, tk = await window.Cloud.token();
+  const r = await fetch(cfg.supabaseUrl + '/functions/v1/ler-lista', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ image: dataUrl, mime: 'image/jpeg', mode }) });
+  const out = await r.json().catch(() => ({})); out._status = r.status; return out;
+}
+function iaReady() {
+  const cfg = window.TOMATINHO_CONFIG || {};
+  if (!cfg.supabaseUrl || !window.Cloud) { toast('Sem internet agora. Conecte-se e tente de novo.'); return false }
+  if (!window.Cloud.signedIn()) { toast('Para ler a foto, entre com seu e-mail primeiro.', 3600); window.Cloud.login(); return false }
+  return true;
+}
+function photoFlow(name) {
+  const cfg = window.TOMATINHO_CONFIG || {};
+  if (!cfg.supabaseUrl || !window.Cloud) { toast('Sem internet agora. Conecte-se e tente de novo.'); return }
+  if (!window.Cloud.signedIn()) { toast('Para ler a foto, entre com seu e-mail primeiro.', 3600); window.Cloud.login(); return }
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe sua lista</div></div>
+    <div class="help">Enquadre só o papel, com boa luz e a letra bem visível.</div>
+    <label class="btn3" for="ph-in" style="cursor:pointer">${svgI('camera').replace('<svg', '<svg width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')} Tirar foto</label>
+    <input type="file" id="ph-in" accept="image/*" capture="environment" class="sr">
+    <label class="btn3 white" for="ph-gal" style="cursor:pointer">Escolher da galeria</label>
+    <input type="file" id="ph-gal" accept="image/*" class="sr">
+    <div class="help" style="font-size:12px;text-align:center">A foto é enviada ao Google Gemini só para ler os itens.</div>`);
+  const go2 = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/curioso.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo sua lista…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
+    try {
+      const data = await shrinkImage(f), tk = await window.Cloud.token();
+      const r = await fetch(cfg.supabaseUrl + '/functions/v1/ler-lista', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ image: data, mime: 'image/jpeg' }) });
+      const out = await r.json().catch(() => ({}));
+      if (r.status === 401) { closeSheet(); window.Cloud.login(); return }
+      if (r.status === 429) { photoErr(`Você já usou as ${out.limite || ''} leituras de foto deste mês.`); return }
+      if (!r.ok) { photoErr(out.error === 'ocupado' ? 'A leitura está muito procurada agora. Tente de novo em 1 minuto.' : 'Não consegui ler agora. Tente de novo em instantes.'); return }
+      if (!out.legivel || !out.items.length) { photoErr('Não consegui ler essa foto. Tente mais de perto, com boa luz e só o papel.'); return }
+      reviewPhoto(name, out.items, out.restam);
+    } catch (x) { photoErr('Não consegui enviar a foto. Confira a internet e tente de novo.') }
+  };
+  $('ph-in').onchange = go2; $('ph-gal').onchange = go2;
+}
+function photoErr(msg) {
+  SFX.tuck(); openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" alt="" style="width:64px;height:64px;flex:none"><div class="bub">${esc(msg)}</div></div><button class="btn3" id="pe-again">Tentar de novo</button><button class="btn3 ghost" id="pe-x">Fechar</button>`);
+  $('pe-again').onclick = () => photoFlow(''); $('pe-x').onclick = closeSheet;
+}
+function reviewPhoto(name, items, restam) {
+  const sel = items.map(() => true);
+  const draw = () => {
+    const k = sel.filter(Boolean).length;
+    openSheet(`<div class="grab"></div><div class="h1" style="font-size:22px">Encontrei ${items.length} ${plural(items.length, 'item', 'itens')}</div>
+      <div class="help" style="margin-top:-6px">Desmarque o que eu li errado. Dá para editar depois.</div>
+      <div class="card list" style="max-height:46vh;overflow:auto">${items.map((t, i) => `<button class="row" data-r="${i}" role="checkbox" aria-checked="${sel[i]}"><span class="box ${sel[i] ? 'on' : ''}">${sel[i] ? '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span><div class="tx"><div class="t1">${esc(t.name)}</div><div class="t2">${t.qty !== 1 || t.unit ? esc(String(t.qty).replace('.', ',') + (t.unit ? ' ' + t.unit : '')) : guessAisle(t.name)}</div></div></button>`).join('')}</div>
+      <button class="btn3" id="rv-go" ${k ? '' : 'disabled'}>Criar lista com ${k} ${plural(k, 'item', 'itens')}</button>
+      ${restam != null ? `<div class="help" style="font-size:12px;text-align:center">Restam ${restam} ${plural(restam, 'leitura', 'leituras')} de foto este mês.</div>` : ''}`);
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { sel[+b.dataset.r] = !sel[+b.dataset.r]; SFX.tick(); draw() });
+    $('rv-go').onclick = () => {
+      const l = newList((name || '').trim() || I18N.t('Nova lista')); D.active = l.id;
+      items.forEach((t, i) => { if (sel[i]) { addItem(t.name, Math.max(1, Math.round(t.qty)) ) ; const it = L().items[L().items.length - 1]; if (it && t.unit) it.unit = t.unit; if (it && t.qty % 1) it.qty = t.qty } });
+      save(); closeSheet(); SFX.fanfare(); go('lista'); toast(`${k} ${plural(k, 'item organizado', 'itens organizados')} por corredor.`);
+    };
+  };
+  SFX.fanfare(); draw();
 }
 function parsePaste(txt) {
   return txt.split(/\n|;|,(?![^(]*\))/).map(s => s.replace(/^\s*([-*•·▪◦–]|\[\s?[xX ]?\s?\]|\d+[.)]\s)\s*/, '').trim()).filter(s => s && s.length < 60);
@@ -600,7 +668,7 @@ function renderCmp1() {
   const PC = ['lil', 'yel', 'grn', 'blu'];
   $('opts').innerHTML = PRIO.map((p, i) => `<div class="row opt ${i === CMP.prio ? 'on' : ''}" data-i="${i}" role="radio" tabindex="0" aria-checked="${i === CMP.prio}"><div class="ico ${PC[i]}" style="font-weight:900;font-size:19px">${p[0]}</div><div class="tx"><div class="t1">${p[1]}</div><div class="t2">${p[2]}</div></div><div class="radio"></div></div>`).join('');
   $('cmpsay').textContent = PRIO[CMP.prio][3];
-  $('cmpgo').textContent = I18N.t(isPremium() ? 'Escanear produtos' : 'Desbloquear com Premium'); $('cmpptag').innerHTML = isPremium() ? '' : PTAG;
+  $('cmpgo').textContent = I18N.t(isPremium() ? 'Fotografar produtos' : 'Desbloquear com Premium'); $('cmpptag').innerHTML = isPremium() ? '' : PTAG;
   document.querySelectorAll('#opts .opt').forEach(o => { o.onclick = () => { CMP.prio = +o.dataset.i; SFX.plink(); buzz(6); renderCmp1(); restart($('cmpm'), 'bounce') }; o.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); o.click() } } });
 }
 function renderCmp2() {
@@ -612,20 +680,22 @@ function renderCmp2() {
     <div class="g2"><input class="field" data-k="sugar" inputmode="decimal" value="${esc(p.sugar)}" placeholder="Açúcar g/100g"><input class="field" data-k="ingr" inputmode="numeric" value="${esc(p.ingr)}" placeholder="Nº ingredientes"></div>`;
   $('prods').innerHTML = CMP.prods.map((p, i) => {
     const head = `<div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Produto ${i + 1}</div>${p.status !== 'empty' || p.manual || CMP.prods.length > 2 ? `<button class="ib" data-rm="${i}" style="height:32px;min-width:32px" aria-label="${p.status === 'empty' && !p.manual ? 'Remover produto' : 'Trocar produto'}">✕</button>` : ''}</div>`;
-    if (p.status === 'loading') return `<div class="card prod" data-i="${i}">${head}<div class="scanwait"><img src="img/curioso.png" alt="" class="wob"><div>Procurando o código <b>${esc(p.ean)}</b>…</div></div></div>`;
+    if (p.status === 'loading') return `<div class="card prod" data-i="${i}">${head}<div class="scanwait"><img src="img/curioso.png" alt="" class="wob"><div><div style="font-weight:900;color:var(--ink)">Lendo a embalagem…</div><div style="font-size:13px">Leva só alguns segundos.</div></div></div></div>`;
     if (p.status === 'ok') return `<div class="card prod" data-i="${i}">${head}
       <div style="display:flex;gap:12px;align-items:center">${p.img ? `<img src="${esc(p.img)}" alt="" class="pimg">` : `<div class="pimg" style="display:flex;align-items:center;justify-content:center;font-size:26px">🛒</div>`}
       <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px;line-height:1.2">${esc(p.name)}</div><div style="font-weight:700;font-size:13px;color:var(--mut)">${esc([p.brand, p.qtyText].filter(Boolean).join(' · '))}</div></div></div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">${p.nutri ? chip('Nutri-Score ' + p.nutri.toUpperCase(), NUTRI[p.nutri]) : ''}${p.sugar !== '' ? chip(String(p.sugar).replace('.', ',') + ' g açúcar/100g') : ''}${p.ingr !== '' ? chip(p.ingr + ' ingredientes') : ''}${p.add !== undefined && p.add !== '' ? chip(p.add + ' aditivos') : ''}</div>
+      ${p.priceFromTag ? '<div><span class="tag" style="background:var(--grn);color:var(--grni)">Preço da etiqueta</span></div>' : ''}
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${p.nutri ? chip('Nutri-Score ' + p.nutri.toUpperCase(), NUTRI[p.nutri]) : ''}${p.sugar !== '' ? chip(String(p.sugar).replace('.', ',') + ' g açúcar/100g') : ''}${p.sodium !== undefined && p.sodium !== '' ? chip(p.sodium + ' mg sódio/100g') : ''}${p.ingr !== '' ? chip(p.ingr + ' ingredientes') : ''}${p.add !== undefined && p.add !== '' ? chip(p.add + ' aditivos') : ''}</div>
       <div><div class="flab">Preço na prateleira (R$)</div><input class="field h" data-k="price" inputmode="decimal" value="${esc(p.price)}" placeholder="0,00" style="font-size:22px"></div></div>`;
-    if (p.status === 'notfound' || p.manual) return `<div class="card prod" data-i="${i}">${head}${p.status === 'notfound' ? `<div style="font-weight:800;font-size:14px;color:#B3261E">Não achei o código ${esc(p.ean)}. Preencha à mão:</div>` : ''}${manualForm(p, i)}</div>`;
+    if (p.status === 'notfound' || p.manual) return `<div class="card prod" data-i="${i}">${head}${p.status === 'notfound' ? `<div style="font-weight:800;font-size:14px;color:#B3261E">${esc(p.err || 'Não consegui ler essa foto.')} Preencha à mão ou tente outra foto:</div><label class="linkbtn" for="pf${i}" style="font-size:14px">Tirar outra foto</label><input type="file" id="pf${i}" data-photo="${i}" accept="image/*" capture="environment" class="sr">` : ''}${manualForm(p, i)}</div>`;
     return `<div class="card prod empty" data-i="${i}">${head}
-      <button class="btn3 scanbtn" data-scan="${i}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>${p.hint ? 'Escanear ' + esc(p.hint.toLowerCase()) : 'Escanear código de barras'}</button>
+      <label class="btn3 scanbtn" for="pf${i}" style="cursor:pointer">${svgI('camera').replace('<svg', '<svg width="22" height="22" style="fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')}${p.hint ? 'Fotografar ' + esc(p.hint.toLowerCase()) : 'Tirar foto'}</label>
+      <input type="file" id="pf${i}" data-photo="${i}" accept="image/*" capture="environment" class="sr">
       <button class="linkbtn" data-man="${i}" style="color:var(--mut);font-size:14px">ou digitar os dados</button></div>`;
   }).join('');
   $('prods').querySelectorAll('input').forEach(inp => inp.oninput = () => { CMP.prods[+inp.closest('.prod').dataset.i][inp.dataset.k] = inp.value });
   $('prods').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const i = +b.dataset.rm, p = CMP.prods[i]; if (p.status === 'empty' && !p.manual) CMP.prods.splice(i, 1); else CMP.prods[i] = Object.assign(blankProd(), { price: p.status === 'ok' ? '' : p.price, hint: p.hint }); SFX.tuck(); renderCmp2() });
-  $('prods').querySelectorAll('[data-scan]').forEach(b => b.onclick = () => openScanner(+b.dataset.scan));
+  $('prods').querySelectorAll('[data-photo]').forEach(inp => inp.onchange = e => { const f = e.target.files && e.target.files[0]; if (f) productPhoto(+inp.dataset.photo, f) });
   $('prods').querySelectorAll('[data-man]').forEach(b => b.onclick = () => { const p = CMP.prods[+b.dataset.man]; p.manual = true; if (p.hint && !p.name) p.name = p.hint; SFX.plink(); renderCmp2() });
   $('addprod').style.display = CMP.prods.length >= 4 ? 'none' : '';
 }
@@ -701,6 +771,42 @@ async function gotCode(code) {
   renderCmp2();
   setTimeout(() => { const inp = document.querySelector(`.prod[data-i="${i}"] input[data-k="price"]`); if (inp && !inp.value) inp.focus() }, 120);
 }
+async function offLookup(code) {
+  const fields = 'product_name,product_name_pt,brands,quantity,product_quantity,product_quantity_unit,nutriments,ingredients_n,additives_n,nutriscore_grade,image_front_small_url';
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`);
+  const j = await r.json(); if (!r.ok || j.status !== 1 || !j.product) return null; return j.product;
+}
+async function barcodeFrom(dataUrl) {
+  try { if (!('BarcodeDetector' in window)) return ''; const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }); const bmp = await createImageBitmap(await (await fetch(dataUrl)).blob()); const r = await det.detect(bmp); return r.length ? r[0].rawValue : '' } catch (e) { return '' }
+}
+async function productPhoto(i, file) {
+  if (!iaReady()) return;
+  const p = CMP.prods[i]; Object.assign(p, { status: 'loading', manual: false }); renderCmp2(); SFX.whoosh();
+  try {
+    const data = await shrinkImage(file, 1400);
+    const [ean, out] = await Promise.all([barcodeFrom(data), callIA(data, 'produto')]);
+    if (out._status === 401) { Object.assign(p, { status: 'empty' }); renderCmp2(); window.Cloud.login(); return }
+    if (out._status === 429) throw new Error(`Você já usou as ${out.limite || ''} leituras de foto deste mês.`);
+    if (out._status !== 200 || !out.legivel) throw new Error(out.error === 'ocupado' ? 'A leitura está muito procurada agora.' : 'Não consegui ler essa foto.');
+    const g = out.produto, toBase = (v, u) => v == null ? '' : String(/^(kg|l)$/i.test(u) ? v * 1000 : v);
+    Object.assign(p, { status: 'ok', manual: false, img: data, name: g.name || p.hint || '', brand: g.brand, qtyText: g.size_value ? String(g.size_value).replace('.', ',') + ' ' + g.size_unit : '', size: toBase(g.size_value, g.size_unit),
+      price: g.price ? String(g.price).replace('.', ',') : p.price, priceFromTag: !!g.price, sugar: g.sugar_100 == null ? '' : String(g.sugar_100), sodium: g.sodium_100 == null ? '' : String(Math.round(g.sodium_100)), ingr: g.ingredients_count == null ? '' : String(g.ingredients_count), add: '', nutri: '' });
+    const code = ean || g.barcode;
+    if (code && code.length >= 8) { // completa com a ficha exata do código de barras, se existir
+      const d = await offLookup(code).catch(() => null);
+      if (d) { const n = d.nutriments || {}; p.ean = code;
+        if (p.sugar === '' && n.sugars_100g !== undefined) p.sugar = String(Math.round(n.sugars_100g * 10) / 10);
+        if (p.sodium === '' && n.sodium_100g !== undefined) p.sodium = String(Math.round(n.sodium_100g * 1000));
+        if (p.ingr === '' && d.ingredients_n != null) p.ingr = String(d.ingredients_n);
+        if (d.additives_n != null) p.add = String(d.additives_n);
+        if (/^[a-e]$/.test(d.nutriscore_grade || '')) p.nutri = d.nutriscore_grade;
+        if (!p.size && d.product_quantity) { let z = parseFloat(d.product_quantity); if (/^(kg|l)$/i.test(d.product_quantity_unit || '')) z *= 1000; if (z > 0) p.size = String(z) } }
+    }
+    SFX.ripen(); buzz([15, 30, 15]);
+  } catch (e) { Object.assign(p, { status: 'notfound', manual: true, err: e.message, name: p.name || p.hint || '' }); SFX.tuck() }
+  renderCmp2();
+  setTimeout(() => { const inp = document.querySelector(`.prod[data-i="${i}"] input[data-k="price"]`); if (inp && !inp.value) inp.focus() }, 120);
+}
 const num = v => parseFloat(String(v).replace(',', '.'));
 function scoreCmp() {
   const P = CMP.prods.filter(p => p.name.trim() && num(p.price) > 0).map(p => { const ng = p.nutri ? 'abcde'.indexOf(p.nutri) : NaN, ad = num(p.add); return { ...p, pr: num(p.price), sz: num(p.size), su: !isNaN(num(p.sugar)) ? num(p.sugar) : (!isNaN(ng) ? ng * 8 : NaN), ig: !isNaN(num(p.ingr)) ? num(p.ingr) + (isNaN(ad) ? 0 : ad * 3) : NaN, ng, ad, sugar0: num(p.sugar), ingr0: num(p.ingr) } });
@@ -734,7 +840,7 @@ function runCmp3() {
 $('cmpgo').onclick = () => { if (!isPremium()) { paywall('comparar'); return } go('cmp2') }; $('cmpback1').onclick = () => { closeScanner(); go('cmp1') };
 $('cmpback2').onclick = () => go('cmp2'); $('cmpprio2').onclick = () => go('cmp1');
 $('addprod').onclick = () => { CMP.prods.push(blankProd()); renderCmp2(); SFX.plink() };
-$('cmprun').onclick = () => { if (scoreCmp().length < 2) { toast('Escaneie 2 produtos e coloque o preço de cada um.'); SFX.tuck(); return } go('cmp3') };
+$('cmprun').onclick = () => { if (scoreCmp().length < 2) { toast('Fotografe 2 produtos e confira o preço de cada um.'); SFX.tuck(); return } go('cmp3') };
 $('take').onclick = () => {
   const w = CMP.winner, l = ensureList(); if (!w) return;
   const ex = CMP.from && l.items.find(i => i.id === CMP.from);

@@ -109,3 +109,30 @@ language sql security definer set search_path = public, auth as $$
 $$;
 revoke all on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
+
+-- Uso da IA (foto da lista): conta quantas vezes cada pessoa usou no mês.
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users on delete cascade,
+  month text not null,
+  kind text not null,
+  n int not null default 0,
+  primary key (user_id, month, kind)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "ver meu uso" on public.ai_usage;
+create policy "ver meu uso" on public.ai_usage for select to authenticated using (user_id = auth.uid());
+
+-- Soma 1 ao uso do mês e devolve quantos restam; -1 se o limite acabou.
+create or replace function public.ai_use(p_kind text, p_limit int) returns int
+language plpgsql security definer set search_path = public as $$
+declare m text := to_char(now() at time zone 'America/Sao_Paulo', 'YYYY-MM'); cur int;
+begin
+  if auth.uid() is null then return -1; end if;
+  insert into ai_usage (user_id, month, kind, n) values (auth.uid(), m, p_kind, 0) on conflict do nothing;
+  select n into cur from ai_usage where user_id = auth.uid() and month = m and kind = p_kind for update;
+  if cur >= p_limit then return -1; end if;
+  update ai_usage set n = n + 1 where user_id = auth.uid() and month = m and kind = p_kind;
+  return p_limit - cur - 1;
+end $$;
+revoke all on function public.ai_use(text, int) from public, anon;
+grant execute on function public.ai_use(text, int) to authenticated;
