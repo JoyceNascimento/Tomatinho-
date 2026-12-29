@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.24';
+const APP_VERSION = '6.25';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
@@ -443,16 +443,36 @@ function pasteSheet(name) {
 }
 
 /* ===== MEMBROS ===== */
+function ago(t) {
+  if (!t) return ''; const m = Math.round((Date.now() - t) / 60000);
+  if (m < 2) return 'agora'; if (m < 60) return `há ${m} min`; const h = Math.round(m / 60); if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? 'ontem' : d < 30 ? `há ${d} dias` : 'há mais de um mês';
+}
 function renderMembros() {
   const l = LL(), p = peopleOf(l), me = D.settings.name || I18N.t('Você');
-  const ppl = p.length ? p : [me];
   let h = `<div class="hero blue"><div style="flex:1;min-width:0"><div class="h1" style="font-size:22px">Compre junto, em tempo real</div><div style="font-weight:700;font-size:14px;line-height:1.45;margin-top:6px;opacity:.8">Quem está na lista vê na hora o que você marcou.</div></div><img src="img/sacola.png" alt="" style="width:96px;height:96px;flex:none;margin:-10px -6px -14px 0"></div>`;
   if (!l.id) { $('mbody').innerHTML = h + `<div class="help" style="margin:18px 4px">Crie uma lista para convidar alguém.</div><button class="btn3" id="mb-new">Criar lista</button>`; $('mb-new').onclick = createListSheet; return }
-  h += `<div class="sech">Na lista “${esc(l.name)}”</div><div class="card list">${ppl.map((n, i) => `<div class="row"><div class="av" style="background:${AVC[i % AVC.length]}">${esc((n || '?').trim()[0] || '?').toUpperCase()}</div><div class="tx"><div class="t1">${esc(n)}</div><div class="t2">${i === 0 && !p.length ? 'Só você por enquanto' : l.cloud ? 'Na lista' : ''}</div></div></div>`).join('')}</div>`;
+  const info = l.cloud && window.Cloud && window.Cloud.peopleInfo ? window.Cloud.peopleInfo(l) : null;
+  const owner = l.cloud && window.Cloud && window.Cloud.amOwner ? window.Cloud.amOwner(l) : !l.cloud;
+  const av = (n, i) => `<div class="av" style="background:${AVC[i % AVC.length]}">${esc((n || '?').trim()[0] || '?').toUpperCase()}</div>`;
+  let rows = [], i = 0;
+  if (info && info.length) {
+    info.sort((x, y) => (y.you - x.you) || (y.owner - x.owner) || (x.at - y.at)).forEach(m => {
+      const sub = m.you ? (m.owner ? 'Você · criou a lista' : 'Você') : m.owner ? '✓ Criou a lista' : `✓ Na lista${m.at ? ' · entrou ' + ago(m.at) : ''}`;
+      rows.push(`<div class="row">${av(m.you ? me : m.name, i++)}<div class="tx"><div class="t1">${esc(m.you ? me : m.name)}</div><div class="t2"${m.you ? '' : ' style="color:var(--okd)"'}>${esc(sub)}</div></div>${owner && !m.you ? `<button class="more" data-rm="${esc(m.id)}" data-nm="${esc(m.name)}" aria-label="Opções de ${esc(m.name)}">•••</button>` : ''}</div>`);
+    });
+  } else {
+    (p.length ? p : [me]).forEach(n => rows.push(`<div class="row">${av(n, i++)}<div class="tx"><div class="t1">${esc(n)}</div><div class="t2">${!p.length ? 'Só você por enquanto' : l.cloud ? 'Na lista' : ''}</div></div></div>`));
+  }
+  (l.invites || []).forEach((v, k) => rows.push(`<div class="row"><div class="av" style="background:#B9AA9C">${esc((v.name || '?').trim()[0] || '?').toUpperCase()}</div><div class="tx"><div class="t1">${esc(v.name)}</div><div class="t2">Convite enviado ${ago(v.at)}</div></div><button class="chip" data-re="${k}" style="height:34px;font-size:14px;padding:0 14px;color:var(--red)">Reenviar</button><button class="more" data-cx="${k}" aria-label="Cancelar convite de ${esc(v.name)}">•••</button></div>`));
+  h += `<div class="sech">Na lista “${esc(l.name)}”</div><div class="card list">${rows.join('')}</div>`;
   h += `<button class="btn3" id="mb-inv" style="margin-top:16px">Convidar pessoa</button>`;
   const feed = l.items.filter(i => i.on && i.by).slice(-8).reverse();
   h += `<div class="sech">Agora há pouco</div>` + (feed.length ? `<div class="card list">${feed.map(t => `<div class="row">${aisleIco(t.aisle)}<div class="tx"><div class="t1">${esc(t.by)} pegou ${esc(t.name.toLowerCase())}</div><div class="t2">${esc(t.aisle)}</div></div></div>`).join('')}</div>` : `<div class="help" style="margin:0 4px">Quando alguém marcar um item, aparece aqui.</div>`);
   $('mbody').innerHTML = h; $('mb-inv').onclick = invite;
+  document.querySelectorAll('[data-re]').forEach(b => b.onclick = () => { const v = l.invites[+b.dataset.re]; SFX.tap(); if (window.Cloud && window.Cloud.inviteAgain && l.cloud) window.Cloud.inviteAgain(v.name); else invite() });
+  document.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => { const k = +b.dataset.cx, v = l.invites[k]; openSheet(`<div class="grab"></div><div class="h" style="font-size:22px">Convite de ${esc(v.name)}</div><div class="card" style="overflow:hidden"><button class="row" id="cx-re">Reenviar convite</button><button class="row" id="cx-del" style="color:#B3261E">Cancelar convite</button></div><button class="btn3 ghost" id="cx-x">Fechar</button>`); $('cx-x').onclick = closeSheet; $('cx-re').onclick = () => { closeSheet(); window.Cloud && window.Cloud.inviteAgain ? window.Cloud.inviteAgain(v.name) : invite() }; $('cx-del').onclick = () => { l.invites.splice(k, 1); save(); closeSheet(); renderMembros(); toast('Convite cancelado.') } });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = b.dataset.rm, nm = b.dataset.nm; openSheet(`<div class="grab"></div><div class="h" style="font-size:22px">${esc(nm)}</div><div style="font-weight:700;color:var(--mut);font-size:14px">Pode ver e editar tudo na lista “${esc(l.name)}”.</div><div class="card" style="overflow:hidden"><button class="row" id="rm-go" style="color:#B3261E">Tirar ${esc(nm)} da lista</button></div><button class="btn3 ghost" id="rm-x">Fechar</button>`); $('rm-x').onclick = closeSheet; $('rm-go').onclick = async () => { if (await window.Cloud.removeMember(l, id)) { closeSheet(); renderMembros(); toast(`${esc(nm)} saiu da lista.`) } } });
 }
 
 /* ===== INSIGHTS ===== */
@@ -856,7 +876,7 @@ function closePurchase() {
     on.forEach(i => { const k = norm(i.name), prev = D.lastBought[k]; D.lastBought[k] = { name: i.name, t: now, aisle: i.aisle, qty: i.qty, unit: i.unit, price: i.price, count: (prev?.count || 0) + 1 } });
     l.items = l.items.filter(i => !i.on); l.alerts = {};
     const back = l.items.filter(i => i.later); back.forEach(i => delete i.later); backMsg = back.length ? `Voltaram para a lista: ${back.map(i => esc(i.name.toLowerCase())).join(', ')}.` : '';
-    D.coins += 30; save(); closeSheet(); go('fim', { paid, goal: l.goal, n: on.length });
+    D.coins += 30; save(); closeSheet(); go('fim', { paid, goal: l.goal, n: on.length, list: l.name, lid: l.id, hid: D.history[D.history.length - 1].id, people: peopleOf(l) });
   };
 }
 function countTo(el, to, fmt, dur) { const st = performance.now(); let last = -1; const step = t => { const p = Math.min(1, (t - st) / dur), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = fmt(v); if (v !== last) { if (v % 2 === 0) SFX.tick(); last = v } if (p < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) }
@@ -897,6 +917,62 @@ function finale(r) {
   setTimeout(() => countTo($('t2'), Math.round(goal ? Math.abs(r.goal - r.paid) : r.paid), v => 'R$ ' + v, 800), base + 820);
   setTimeout(() => countTo($('t3'), r.n, v => String(v), 600), base + 1040);
   setTimeout(() => $('fimbtn').classList.add('in'), base + 1500);
+  renderSplit(r); setTimeout(() => $('split').classList.add('in'), base + 1300);
+}
+/* ===== DIVIDIR A CONTA ===== */
+let SPL = null;
+function renderSplit(r) {
+  const me = (D.settings.name || 'Você').trim().split(/\s+/)[0];
+  if (!SPL || SPL.hid !== r.hid) {
+    const others = (r.people || []).map(n => (n || '').trim().split(/\s+/)[0]).filter(n => n && n.toLowerCase() !== me.toLowerCase());
+    const prev = D.settings.splitWith || [];
+    const ppl = [me, ...(others.length ? others : prev)].filter((n, i, a) => a.findIndex(x => x.toLowerCase() === n.toLowerCase()) === i);
+    SPL = { hid: r.hid, total: Math.round((+r.paid || 0) * 100) / 100, list: r.list, on: D.settings.split !== false && ppl.length > 1, ppl: ppl.map(n => ({ n, sel: true, v: 0 })), mode: 'igual' };
+  }
+  drawSplit();
+}
+function splitShares() {
+  const sel = SPL.ppl.filter(p => p.sel); if (!sel.length) return [];
+  if (SPL.mode === 'igual') { const c = Math.floor(SPL.total * 100 / sel.length) / 100, last = Math.round((SPL.total - c * (sel.length - 1)) * 100) / 100; return sel.map((p, i) => ({ n: p.n, v: i === sel.length - 1 ? last : c })) }
+  return sel.map(p => ({ n: p.n, v: +p.v || 0 }));
+}
+function drawSplit() {
+  const box = $('split'); if (!box || !SPL) return;
+  const sh = splitShares(), sum = Math.round(sh.reduce((a, s) => a + s.v, 0) * 100) / 100, diff = Math.round((SPL.total - sum) * 100) / 100;
+  const sw = `<button class="sw${SPL.on ? ' on' : ''}" id="sp-on" role="switch" aria-checked="${SPL.on}" aria-label="Dividir a conta" style="border:none;cursor:pointer"></button>`;
+  let h = `<div class="card" style="padding:16px 18px;text-align:left"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-weight:800;font-size:17px">Dividir a conta</div><div style="font-weight:700;font-size:13px;color:var(--mut)">Mostra quanto cada um paga</div></div>${sw}</div>`;
+  if (SPL.on) {
+    h += `<div class="flab" style="margin-top:14px">Quem divide</div><div style="display:flex;flex-wrap:wrap;gap:8px">${SPL.ppl.map((p, i) => `<button class="chip${p.sel ? ' on' : ''}" data-sp="${i}" aria-pressed="${p.sel}" style="height:42px;padding:0 14px 0 6px;gap:8px"><span class="av" style="width:30px;height:30px;font-size:13px;background:${AVC[i % AVC.length]}">${esc(p.n[0].toUpperCase())}</span>${esc(p.n)}${p.sel ? ' ✓' : ''}</button>`).join('')}<button class="chip" id="sp-add" style="height:42px">+ Pessoa</button></div>
+      <div class="seg" style="margin-top:12px"><button class="${SPL.mode === 'igual' ? 'on' : ''}" data-md="igual">${sh.length === 2 ? 'Metade cada' : 'Partes iguais'}</button><button class="${SPL.mode === 'valor' ? 'on' : ''}" data-md="valor">Valores diferentes</button></div>`;
+    if (SPL.mode === 'igual') {
+      const v = sh.length ? sh[0].v : 0;
+      h += `<div style="display:flex;align-items:flex-end;gap:10px;margin-top:14px"><div style="flex:1"><div class="flab" style="margin:0">Cada um paga</div><div style="font-weight:900;font-size:26px">${money(v)}</div></div></div>`;
+    } else {
+      h += `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${SPL.ppl.map((p, i) => p.sel ? `<label style="display:flex;align-items:center;gap:10px;font-weight:800"><span style="flex:1">${esc(p.n)}</span><input class="field" data-vl="${i}" inputmode="decimal" placeholder="0,00" value="${p.v ? (+p.v).toFixed(2).replace('.', ',') : ''}" style="width:130px;height:44px;text-align:right"></label>` : '').join('')}</div>
+        <div style="font-weight:700;font-size:13px;margin-top:8px;color:${Math.abs(diff) < .01 ? 'var(--okd)' : 'var(--red)'}">${Math.abs(diff) < .01 ? '✓ Fecha certinho com o total' : diff > 0 ? `Faltam ${money(diff)} para fechar o total` : `Passou ${money(-diff)} do total`}</div>`;
+    }
+    const others = sh.filter(s => s.n.toLowerCase() !== SPL.ppl[0].n.toLowerCase());
+    if (others.length) h += `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${others.map(s => `<button class="chip" data-wa="${esc(s.n)}" style="height:38px;color:var(--red)">Enviar a ${esc(s.n)}</button>`).join('')}</div>`;
+  }
+  box.innerHTML = `<div style="font-weight:800;font-size:13px;color:var(--mut);margin:16px 4px 8px;text-align:left">Total da compra · ${money(SPL.total)}</div>` + h + `</div>`;
+  $('sp-on').onclick = () => { SPL.on = !SPL.on; D.settings.split = SPL.on; if (SPL.on && SPL.ppl.length < 2) { drawSplit(); addSplitPerson(); return } save(); SFX.tap(); drawSplit() };
+  if (!SPL.on) return keepSplit();
+  box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const p = SPL.ppl[+b.dataset.sp]; p.sel = !p.sel; SFX.tap(); drawSplit() });
+  box.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { SPL.mode = b.dataset.md; if (SPL.mode === 'valor') { const sh = splitShares(); SPL.ppl.forEach(p => { if (!p.v) p.v = 0 }); if (!SPL.ppl.some(p => p.v)) { const c = Math.floor(SPL.total * 100 / Math.max(1, sh.length)) / 100; SPL.ppl.filter(p => p.sel).forEach(p => p.v = c) } } SFX.tap(); drawSplit() });
+  box.querySelectorAll('[data-vl]').forEach(inp => inp.onchange = () => { SPL.ppl[+inp.dataset.vl].v = num(inp.value) || 0; drawSplit() });
+  box.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => { const s = splitShares().find(x => x.n === b.dataset.wa); const t = `🍅 Compra "${SPL.list}" no Tomatinho: total ${money(SPL.total)}. Sua parte: ${money(s.v)}.`; SFX.whoosh(); window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank') });
+  $('sp-add').onclick = addSplitPerson;
+  keepSplit();
+}
+function addSplitPerson() {
+  openSheet(`<div class="grab"></div><div class="h" style="font-size:22px">Quem divide com você?</div><input class="field" id="spn" placeholder="Nome" autocomplete="off"><button class="btn3" id="spn-ok">Adicionar</button><button class="btn3 ghost" id="spn-x">Cancelar</button>`);
+  setTimeout(() => $('spn').focus(), 200); $('spn-x').onclick = closeSheet;
+  $('spn-ok').onclick = () => { const n = $('spn').value.trim().split(/\s+/)[0]; if (!n) { restart($('spn'), 'shake'); return } if (!SPL.ppl.some(p => p.n.toLowerCase() === n.toLowerCase())) SPL.ppl.push({ n, sel: true, v: 0 }); SPL.on = true; D.settings.split = true; closeSheet(); SFX.add(); drawSplit() };
+}
+function keepSplit() { // guarda no histórico e lembra com quem você costuma dividir
+  const h = D.history.find(x => x.id === SPL.hid); if (!h) return;
+  if (SPL.on) { h.split = splitShares(); D.settings.splitWith = SPL.ppl.slice(1).map(p => p.n) } else delete h.split;
+  save();
 }
 /* ===== TOQUE LONGO ===== */
 function longPress(el, fn) {
@@ -916,7 +992,7 @@ function renderPeople() {
   const l = L(), p = peopleOf(l), el = $('people');
   el.innerHTML = p.length > 1 ? `<button class="people" id="pplbtn" aria-label="Pessoas na lista: ${esc(p.join(', '))}. Convidar">${avatars(p)}<span>+</span></button>`
     : `<button class="people none" id="pplbtn"><span aria-hidden="true">👥</span> Convidar</button>`;
-  $('pplbtn').onclick = invite;
+  $('pplbtn').onclick = p.length > 1 ? () => { SFX.tap(); go('membros') } : invite;
 }
 function invite() {
   SFX.tap(); ensureList();
@@ -1051,7 +1127,7 @@ const OI = [
 ];
 function renderOi() {
   const tr = $('oitrack');
-  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig' + i) : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.last ? `<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px"><input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="" style="text-align:center;font-size:18px"><input class="field" id="oi-mail" type="email" inputmode="email" placeholder="Seu e-mail" autocomplete="email" value="" style="text-align:center;font-size:16px"><div style="font-weight:700;font-size:13px;color:var(--mut);line-height:1.4">Seu e-mail fica salvo para você entrar e compartilhar listas depois.</div></div>` : ''}</div>`).join('');
+  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig' + i) : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.invite ? `<div class="card" id="oi-inv" style="display:flex;gap:12px;align-items:center;padding:14px 16px;width:100%;max-width:340px;margin:0 0 14px;text-align:left"><div class="av" style="background:var(--peach);color:var(--ink);flex:none">🛒</div><div style="min-width:0"><div class="t1" id="oi-inv-n" style="font-weight:800;font-size:17px">Lista de compras</div><div id="oi-inv-p" style="font-weight:700;font-size:13px;color:var(--mut)">Carregando o convite…</div></div></div>` : ''}${s.last ? `<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px"><input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="" style="text-align:center;font-size:18px"><input class="field" id="oi-mail" type="email" inputmode="email" placeholder="Seu e-mail" autocomplete="email" value="" style="text-align:center;font-size:16px">${s.invite ? '' : '<div style="font-weight:700;font-size:13px;color:var(--mut);line-height:1.4">Seu e-mail fica salvo para você entrar e compartilhar listas depois.</div>'}</div>` : ''}</div>`).join('');
   $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
   tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
   $('oiskip').onclick = () => oiGo(OI.length - 1);
@@ -1066,7 +1142,7 @@ function oiFoot() {
   $('oidots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === oiIndex));
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
-    ? `<button class="btn3" id="oi-go">Continuar</button>
+    ? `<button class="btn3${OI[0].invite ? ' red' : ''}" id="oi-go">${OI[0].invite ? 'Entrar na lista' : 'Continuar'}</button>
        ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? '<div id="oi-g" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}
        <button class="btn3 white" id="oi-in">Já tenho conta</button>`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
@@ -1079,6 +1155,23 @@ function oiFoot() {
   $('oi-in').onclick = () => { ac(); SFX.plink(); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
 }
 
-load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
+const INVITE_ID = new URLSearchParams(location.search).get('lista');
+function inviteMode() {
+  OI.splice(0, OI.length, { img: 'curioso', t: 'Você foi convidado!', p: 'Para vocês cuidarem juntos da lista de compras.', last: true, invite: true });
+  oiIndex = 0;
+  const fill = async () => {
+    if (!window.Cloud || !window.Cloud.inviteInfo) return setTimeout(fill, 300);
+    const d = await window.Cloud.inviteInfo(INVITE_ID); const n = $('oi-inv-n'), p = $('oi-inv-p');
+    if (!n) return;
+    if (!d) { p.textContent = 'Não achei essa lista. Peça um novo convite.'; return }
+    const who = (d.owner || '').trim().split(/\s+/)[0];
+    const h1 = document.querySelector('#s-oi .oi-slide h1'); if (h1 && who) h1.textContent = `${who} te convidou!`;
+    n.textContent = d.name || 'Lista de compras';
+    const ppl = (d.people || []).map(x => (x || '').trim().split(/\s+/)[0]).filter(Boolean);
+    p.textContent = `${d.items} ${plural(d.items, 'item', 'itens')}` + (ppl.length ? ` · ${ppl.length > 1 ? ppl.slice(0, -1).join(', ') + ' e ' + ppl.slice(-1) + ' já estão nela' : ppl[0] + ' já está nela'}` : '');
+  };
+  setTimeout(fill, 200); setTimeout(() => { const d = $('oidots'); if (d) d.style.display = 'none' }, 50);
+}
+load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }

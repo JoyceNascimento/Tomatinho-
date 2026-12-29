@@ -316,3 +316,8 @@ html[data-theme="dark"] .ptag{background:#FFE7A3;color:#2E2320}
 .pl.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .soon{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;background:var(--soft);color:var(--mut);font-weight:800;font-size:10px;white-space:nowrap}
 .premium .soon{background:rgba(255,246,232,.15);color:rgba(255,246,232,.8)}
+
+#oi-g{position:relative;display:block!important;min-height:52px}#oi-g .gvis{pointer-events:none}#oi-g .gis{position:absolute;inset:0;opacity:.01;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:26px}#oi-g .gis>div{transform:scale(1.4)}
+.row .more{width:36px;height:36px;border-radius:50%;border:none;background:none;color:#B9AA9C;flex:none;font-weight:900;font-size:16px;letter-spacing:1px;cursor:pointer}
+#s-oi .oi-slide:only-child .oi-art{max-height:34vh}
+#s-fim{overflow-y:auto;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 28px);padding-bottom:28px}#split .seg button{flex:1}#split .chip.on .av{box-shadow:0 0 0 2px #fff}

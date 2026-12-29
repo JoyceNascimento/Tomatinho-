@@ -3,7 +3,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const cfg = window.TOMATINHO_CONFIG;
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-let wantShare = false, user = null, chan = null, attached = null, members = {}, busy = false, again = false;
+let wantShare = false, user = null, chan = null, attached = null, members = {}, memberList = [], busy = false, again = false;
 const me = () => user && user.id;
 const real = () => !!(user && !user.is_anonymous); // conta com e-mail confirmado (para compartilhar)
 const myName = () => D.settings.name || 'Alguém';
@@ -128,6 +128,28 @@ async function restoreAccount() {
   D.lists.forEach(l => { if (l.cloud && l.mine === undefined) l.mine = true });
 }
 
+function setMembers(l, rows) {
+  memberList = rows.map(m => ({ user_id: m.user_id, display_name: m.display_name || 'Alguém', joined_at: m.joined_at || null }));
+  members = {}; memberList.forEach(m => members[m.user_id] = m.display_name); l.people = Object.values(members);
+  const ids = memberList.map(m => m.user_id);
+  if (Array.isArray(l.seen)) {
+    const fresh = memberList.filter(m => !l.seen.includes(m.user_id) && m.user_id !== me());
+    if (fresh.length) joinedSheet(l, fresh.map(m => m.display_name));
+  }
+  l.seen = ids;
+  // convites que viraram gente na lista saem da lista de pendentes
+  if (l.invites) { const nm = s => (s || '').trim().split(/\s+/)[0].toLowerCase(); const got = new Set(memberList.map(m => nm(m.display_name))); l.invites = l.invites.filter(v => !got.has(nm(v.name))) }
+  saveLocal(); if (typeof rerender === 'function') rerender();
+}
+function joinedSheet(l, names) {
+  const who = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' e ' + names.slice(-1);
+  SFX.fanfare(); buzz([20, 40, 20]);
+  openSheet(`<div class="grab"></div><div style="text-align:center"><img src="img/sacola.png" style="width:120px;height:120px" alt=""></div>
+   <div class="h" style="font-size:26px;text-align:center">${esc(who)} ${names.length > 1 ? 'entraram' : 'entrou'}!</div>
+   <div style="font-weight:700;color:var(--mut);font-size:15px;line-height:1.45;text-align:center">Agora vocês cuidam juntos da lista “${esc(l.name)}”.</div>
+   <button class="btn3" id="jn-ok">Oba!</button><button class="btn3 ghost" id="jn-see" style="color:var(--red)">Ver pessoas da lista</button>`);
+  $('jn-ok').onclick = closeSheet; $('jn-see').onclick = () => { closeSheet(); go('membros') };
+}
 async function attach(l) {
   if (!user || !l.cloud) return;
   if (chan) { sb.removeChannel(chan); chan = null }
@@ -135,9 +157,9 @@ async function attach(l) {
   const [{ data: rows, error }, { data: lst }, { data: mem }] = await Promise.all([
     sb.from('items').select('*').eq('list_id', l.cloud),
     sb.from('lists').select('*').eq('id', l.cloud).maybeSingle(),
-    sb.from('list_members').select('user_id,display_name').eq('list_id', l.cloud)]);
+    sb.from('list_members').select('user_id,display_name,joined_at').eq('list_id', l.cloud)]);
   if (error || !lst) { toast('Não consegui abrir a lista compartilhada.'); return }
-  members = {}; (mem || []).forEach(m => members[m.user_id] = m.display_name || 'Alguém'); l.people = Object.values(members);
+  setMembers(l, mem || []); l.owner = lst.owner;
   l.snap = l.snap || {};
   const server = {}; rows.forEach(r => server[r.id] = r);
   const out = [];
@@ -156,6 +178,7 @@ async function attach(l) {
   attached = l.cloud; saveLocal(); rerender(); sync();
   chan = sb.channel('lista-' + l.cloud)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: 'list_id=eq.' + l.cloud }, p => remoteItem(l, p.new))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'list_members', filter: 'list_id=eq.' + l.cloud }, p => { if (p.new && attached === l.cloud) setMembers(l, memberList.filter(m => m.user_id !== p.new.user_id).concat([p.new])) })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lists', filter: 'id=eq.' + l.cloud }, p => { if (!p.new) return; l.name = p.new.name; l.goal = +p.new.goal; l.snapList = JSON.stringify([l.name, l.goal]); saveLocal(); rerender() })
     .subscribe();
 }
@@ -183,19 +206,21 @@ async function share() {
   l.cloud = data.id; l.snap = {}; l.snapList = null; l.mine = true; saveLocal();
   await attach(l); await sync(); SFX.fanfare(); inviteSheet();
 }
-function inviteSheet() {
+function inviteSheet(preName) {
   const l = LL(), url = inviteUrl(l.cloud), names = Object.values(members);
   const text = `Vem fazer a lista "${l.name}" comigo no Tomatinho! É só abrir: ${url}`;
   openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" style="width:64px;height:64px;flex:none" alt=""><div><div class="h" style="font-size:22px">Convidar para a lista</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Quem abrir o convite entra direto na lista “${esc(l.name)}”, sem cadastro.</div></div></div>
+   <div><div class="flab">Para quem é o convite?</div><input class="field" id="iv-name" autocomplete="off" placeholder="Nome da pessoa (opcional)" value="${esc(preName || '')}"></div>
    <a class="btn3 green" id="iv-wa" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" style="text-decoration:none">Enviar pelo WhatsApp</a>
    <div><div class="flab">Ou mande por e-mail</div><div style="display:flex;gap:8px"><input class="field" id="iv-mail" type="email" inputmode="email" autocomplete="off" placeholder="E-mail da pessoa"><button class="btn3 white" id="iv-send" style="width:auto;padding:0 18px;flex:none">Enviar</button></div></div>
    <button class="btn3 white" id="iv-copy">Copiar link do convite</button>
    ${names.length ? `<div style="font-weight:800;font-size:14px">Na lista: ${names.map(esc).join(', ')}</div>` : ''}
    <button class="btn3 ghost" id="iv-x">Fechar</button>`);
   $('iv-x').onclick = closeSheet;
-  $('iv-wa').onclick = () => SFX.whoosh();
-  $('iv-send').onclick = () => { const m = $('iv-mail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(m)) { restart($('iv-mail'), 'shake'); return } location.href = `mailto:${encodeURIComponent(m)}?subject=${encodeURIComponent('Convite: lista ' + l.name + ' no Tomatinho')}&body=${encodeURIComponent(text)}` };
-  $('iv-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copiado!') } catch (e) { if (navigator.share) navigator.share({ title: 'Tomatinho', text, url }).catch(() => { }) } };
+  const note = () => { const n = ($('iv-name').value || '').trim(); if (!n) return; l.invites = (l.invites || []).filter(v => v.name.toLowerCase() !== n.toLowerCase()); l.invites.push({ name: n, at: Date.now() }); saveLocal(); if (typeof rerender === 'function') rerender() };
+  $('iv-wa').onclick = () => { note(); SFX.whoosh() };
+  $('iv-send').onclick = () => { note(); const m = $('iv-mail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(m)) { restart($('iv-mail'), 'shake'); return } location.href = `mailto:${encodeURIComponent(m)}?subject=${encodeURIComponent('Convite: lista ' + l.name + ' no Tomatinho')}&body=${encodeURIComponent(text)}` };
+  $('iv-copy').onclick = async () => { note(); try { await navigator.clipboard.writeText(url); toast('Link copiado!') } catch (e) { if (navigator.share) navigator.share({ title: 'Tomatinho', text, url }).catch(() => { }) } };
 }
 let joining = null;
 async function joinFromLink(id) {
@@ -207,7 +232,7 @@ async function joinNow(id) {
   if (error) { toast('Esse convite não funciona mais.'); return }
   let l = D.lists.find(x => x.cloud === id);
   if (!l) { l = { id: Math.random().toString(36).slice(2, 9), name: data.name, goal: +data.goal, items: [], created: Date.now(), cloud: id, snap: {} }; D.lists.push(l) }
-  D.active = l.id; curAisle = null; saveLocal(); go('pe');
+  D.active = l.id; curAisle = null; l.seen = null; saveLocal(); go('pe');
   await attach(l); SFX.fanfare(); toast(`Você entrou na lista “${esc(l.name)}”!`);
 }
 async function leave() {
@@ -237,12 +262,13 @@ function confirmEmail(email) {
   });
 }
 
+const GSVG = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 window.Cloud = {
   confirmEmail,
   google() { return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }) },
   // botão oficial do Google (janela "Fazer login no Tomatinho"); sem client id ou sem script, cai no login por redirecionamento
   async gButton(el, before) {
-    const fallback = () => { el.innerHTML = '<button class="btn3 white" type="button">Continuar com Google</button>'; el.firstChild.onclick = () => { before && before(); window.Cloud.google() } };
+    const fallback = () => { el.innerHTML = '<button class="btn3 white" type="button">' + GSVG + '<span>Continuar com Google</span></button>'; el.firstChild.onclick = () => { before && before(); window.Cloud.google() } };
     if (!cfg.googleClientId) return fallback();
     try {
       await new Promise((ok, no) => { if (window.google && google.accounts) return ok(); const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); setTimeout(no, 6000) });
@@ -253,8 +279,9 @@ window.Cloud = {
         const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: raw });
         if (error) toast('Não consegui entrar com o Google. Tente de novo.');
       } });
-      el.innerHTML = '';
-      google.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(400, Math.max(200, el.clientWidth || 320)), locale: (document.documentElement.lang || 'pt-BR') });
+      // botão do app por cima (mesmo visual dos outros), com o botão oficial do Google invisível recebendo o toque
+      el.innerHTML = `<div class="btn3 white gvis" aria-hidden="true">${GSVG}<span>Continuar com Google</span></div><div class="gis"></div>`;
+      google.accounts.id.renderButton(el.querySelector('.gis'), { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(400, Math.max(200, el.clientWidth || 320)), locale: (document.documentElement.lang || 'pt-BR') });
     } catch (e) { fallback() }
   },
   email() { return real() ? user.email : '' },
@@ -273,6 +300,11 @@ window.Cloud = {
     try { await sb.auth.signOut() } catch (e) { }
   },
   people(l) { return attached === l.cloud ? Object.values(members) : (l.people || []) },
+  peopleInfo(l) { return attached === l.cloud ? memberList.map(m => ({ id: m.user_id, name: m.display_name, at: m.joined_at ? Date.parse(m.joined_at) : 0, you: m.user_id === me(), owner: m.user_id === l.owner })) : null },
+  amOwner(l) { return !!(l && l.owner && l.owner === me()) },
+  async removeMember(l, id) { const { error } = await sb.from('list_members').delete().eq('list_id', l.cloud).eq('user_id', id); if (error) { toast('Não consegui remover agora.'); return false } setMembers(l, memberList.filter(m => m.user_id !== id)); return true },
+  inviteAgain(name) { inviteSheet(name) },
+  async inviteInfo(id) { try { const { data } = await sb.rpc('invite_info', { p_list: id }); return data || null } catch (e) { return null } },
   async invite() {
     if (!(await ensureSession())) { wantShare = true; loginSheet('Convidar para a lista'); return }
     if (!LL().cloud) share(); else { if (attached !== LL().cloud) await attach(LL()); inviteSheet() }

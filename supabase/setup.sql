@@ -147,3 +147,23 @@ alter table public.profiles enable row level security;
 drop policy if exists "meu perfil" on public.profiles;
 create policy "meu perfil" on public.profiles for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, update, delete on public.profiles to authenticated;
+
+-- v8: quem entrou e quando, dono pode remover pessoas, aviso em tempo real e prévia do convite
+alter table public.list_members add column if not exists joined_at timestamptz not null default now();
+drop policy if exists "dono remove" on public.list_members;
+create policy "dono remove" on public.list_members for delete to authenticated
+  using (exists (select 1 from public.lists l where l.id = list_id and l.owner = auth.uid()));
+do $$ begin
+  alter publication supabase_realtime add table public.list_members;
+exception when duplicate_object then null; end $$;
+create or replace function public.invite_info(p_list uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'name', l.name,
+    'items', (select count(*) from items i where i.list_id = l.id and not coalesce(i.deleted, false)),
+    'owner', (select m.display_name from list_members m where m.list_id = l.id and m.user_id = l.owner),
+    'people', (select coalesce(json_agg(m.display_name order by m.joined_at), '[]'::json) from list_members m where m.list_id = l.id))
+  from lists l where l.id = p_list
+$$;
+revoke all on function public.invite_info(uuid) from public;
+grant execute on function public.invite_info(uuid) to anon, authenticated;
