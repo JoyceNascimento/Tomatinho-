@@ -2,10 +2,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.21';
+const APP_VERSION = '6.22';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
-function enteredByLogin(email) { if (isOnb()) return; D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
+function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
 const isPremium = () => !!D.premium;
 const PTAG = '<span class="ptag">★ Premium</span>';
 const PAYWHY = { foto: ['Tire uma foto da sua lista', 'Eu leio o papel ou o caderno e monto a lista por corredor para você.'], comparar: ['Compare antes de levar', 'Escaneie dois produtos e eu mostro qual vale mais a pena.'], geral: ['Tomatinho Premium', 'Tudo o que o Tomatinho faz, sem limites.'] };

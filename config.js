@@ -2,5 +2,6 @@
 // Nunca coloque aqui a service_role / secret.
 window.TOMATINHO_CONFIG = {
   supabaseUrl: 'https://jgalpzyunprkxjgahnjd.supabase.co',
-  supabaseKey: 'sb_publishable_xRJcwXMOKTroN0ZpsgMGQQ_NmgknfX3'
+  supabaseKey: 'sb_publishable_xRJcwXMOKTroN0ZpsgMGQQ_NmgknfX3',
+  google: true
 };
