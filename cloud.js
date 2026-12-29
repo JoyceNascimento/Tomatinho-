@@ -240,6 +240,23 @@ function confirmEmail(email) {
 window.Cloud = {
   confirmEmail,
   google() { return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }) },
+  // botão oficial do Google (janela "Fazer login no Tomatinho"); sem client id ou sem script, cai no login por redirecionamento
+  async gButton(el, before) {
+    const fallback = () => { el.innerHTML = '<button class="btn3 white" type="button">Continuar com Google</button>'; el.firstChild.onclick = () => { before && before(); window.Cloud.google() } };
+    if (!cfg.googleClientId) return fallback();
+    try {
+      await new Promise((ok, no) => { if (window.google && google.accounts) return ok(); const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); setTimeout(no, 6000) });
+      const raw = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const hashed = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      google.accounts.id.initialize({ client_id: cfg.googleClientId, nonce: hashed, ux_mode: 'popup', use_fedcm_for_button: true, callback: async ({ credential }) => {
+        before && before();
+        const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: raw });
+        if (error) toast('Não consegui entrar com o Google. Tente de novo.');
+      } });
+      el.innerHTML = '';
+      google.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: Math.min(400, Math.max(200, el.clientWidth || 320)), locale: (document.documentElement.lang || 'pt-BR') });
+    } catch (e) { fallback() }
+  },
   email() { return real() ? user.email : '' },
   login() { loginSheet() },
   signedIn() { return real() },
