@@ -1067,7 +1067,7 @@ function oiFoot() {
   $('oiskip').style.visibility = last ? 'hidden' : 'visible';
   $('oifoot').innerHTML = last
     ? `<button class="btn3" id="oi-go">Continuar</button>
-       ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google ? '<div id="oi-g" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}
+       ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? '<div id="oi-g" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}
        <button class="btn3 white" id="oi-in">Já tenho conta</button>`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }

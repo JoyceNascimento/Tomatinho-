@@ -1,0 +1,39 @@
+# Gera o arquivo .aab do Tomatinho para enviar à Play Store. Rode em Actions › "Gerar app Android" › Run workflow.
+name: Gerar app Android
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android/**', 'package.json', '.github/workflows/app-android.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Preparar o app
+        run: |
+          npm ci
+          node scripts/www.mjs
+          npx cap sync android
+      - name: Assinar e montar
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/tomatinho.keystore"
+            export KEYSTORE_FILE="$RUNNER_TEMP/tomatinho.keystore"
+          else
+            echo "::warning::Sem a chave (KEYSTORE_BASE64): o .aab sai SEM assinatura e a Play Store não aceita. Rode antes 'Gerar chave do app'."
+          fi
+          export VERSION_NAME="1.0.$VERSION_CODE"
+          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tomatinho-play-store
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

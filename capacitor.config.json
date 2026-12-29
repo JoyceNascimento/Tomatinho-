@@ -1,0 +1,6 @@
+{
+  "appId": "app.tomatinho.lista",
+  "appName": "Tomatinho",
+  "webDir": "www",
+  "android": { "backgroundColor": "#F1ECE5" }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tomatinho</string>
+    <string name="title_activity_main">Tomatinho</string>
+    <string name="package_name">app.tomatinho.lista</string>
+    <string name="custom_url_scheme">app.tomatinho.lista</string>
+</resources>
