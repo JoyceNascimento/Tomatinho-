@@ -2,11 +2,11 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.25';
+const APP_VERSION = '6.26';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
-const isPremium = () => !!D.premium;
+const isPremium = () => true; // nesta versão tudo é liberado de graça
 const PTAG = '<span class="ptag">★ Premium</span>';
 const PAYWHY = { foto: ['Tire uma foto da sua lista', 'Eu leio o papel ou o caderno e monto a lista por corredor para você.'], comparar: ['Compare antes de levar', 'Escaneie dois produtos e eu mostro qual vale mais a pena.'], geral: ['Tomatinho Premium', 'Tudo o que o Tomatinho faz, sem limites.'] };
 function paywall(why = 'geral') {
@@ -347,7 +347,7 @@ function createListSheet() {
     <div style="display:flex;gap:12px;align-items:center;margin-top:4px"><img src="img/curioso.png" alt="" style="width:56px;height:56px;flex:none"><div style="font-weight:900;font-size:18px;line-height:1.25">Como você costuma fazer sua lista?</div></div>
     <div class="card list">
       <button class="row" data-how="paste">${ico('yel', 'clip')}<div class="tx"><div class="t1">Copio de outro lugar</div><div class="t2">Cole do WhatsApp, das notas ou de onde for</div></div>${CHEV}</button>
-      <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Anoto no papel</div><div class="t2">Tire uma foto e eu leio para você</div></div>${isPremium() ? '<span class="tag" style="background:var(--pch);color:var(--pchi)">Em breve</span>' : PTAG}</button>
+      <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Anoto no papel</div><div class="t2">Tire uma foto e eu leio para você</div></div></button>
       <button class="row" data-how="zero">${ico('grn', 'pen')}<div class="tx"><div class="t1">Escrevo aqui mesmo</div><div class="t2">Adicione item por item</div></div>${CHEV}</button>
     </div>`);
   const mk = () => { const n = $('cl-name').value.trim() || I18N.t('Nova lista'); const l = newList(n); D.active = l.id; save(); return l };
@@ -498,8 +498,6 @@ function renderPerfil() {
   const s = D.settings, sw = (id, on, t) => `<button class="row" id="${id}" role="switch" aria-checked="${!!on}"><div class="tx"><div class="t1">${t}</div></div><span class="sw ${on ? 'on' : ''}"></span></button>`;
   const seg = (attr, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"><input class="field" id="pf-mail" type="email" inputmode="email" value="${esc(s.email || '')}" placeholder="Seu e-mail" autocomplete="email" style="margin-top:8px"></div></div>
-    <div class="premium"><img src="img/animado.png" alt="" style="width:64px;height:64px;flex:none"><div style="flex:1"><div style="font-weight:900;font-size:17px">Tomatinho Premium <span class="soon" style="vertical-align:middle">Em breve</span></div><div class="help" style="font-size:13px;margin-top:4px">Listas ilimitadas, lista compartilhada, comparador sem limite e insights completos.</div></div></div>
-    ${isPremium() ? '<div class="help" style="margin:10px 4px 0;color:var(--ok)">✓ Você é Premium</div>' : '<button class="btn3 red" id="pf-pw" style="margin-top:12px">Conhecer o Premium</button>'}
     <div class="sech">Preferências</div><div class="card list">${sw('t-snd', s.sound, 'Sons')}${sw('t-vib', s.vibrate, 'Vibração')}${sw('t-cb', s.cb, 'Modo daltônico')}
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
@@ -507,7 +505,6 @@ function renderPerfil() {
     <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Com o e-mail confirmado, suas listas ficam salvas na sua conta.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7"><a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener" style="color:inherit">Termos</a> · <span id="vtag2">Versão ${APP_VERSION}</span></div>`;
   const pw = $('pf-pw'); if (pw) pw.onclick = () => paywall('geral');
-  let vt = 0; $('vtag2').onclick = () => { if (++vt >= 5) { vt = 0; D.premium = !D.premium; save(); toast(D.premium ? 'Modo teste: Premium ligado.' : 'Modo teste: Premium desligado.'); renderPerfil() } };
   $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('Confira o e-mail.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
   $('pf-name').onchange = e => { D.settings.name = e.target.value.trim(); save(); setAv(); renderPerfil() };
   if (window.Cloud) window.Cloud.menu($('cloudbox'));
