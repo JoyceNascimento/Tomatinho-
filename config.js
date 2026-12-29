@@ -3,5 +3,6 @@
 window.TOMATINHO_CONFIG = {
   supabaseUrl: 'https://jgalpzyunprkxjgahnjd.supabase.co',
   supabaseKey: 'sb_publishable_xRJcwXMOKTroN0ZpsgMGQQ_NmgknfX3',
-  google: true
+  google: true,
+  googleClientId: '89886869382-mc175egdfbua8pcm97mr38ol9n47enq3.apps.googleusercontent.com'
 };
