@@ -2,8 +2,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '6.30';
+const APP_VERSION = '7.0';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
+const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
 const isPremium = () => true; // nesta versão tudo é liberado de graça
@@ -206,7 +208,7 @@ function eraseStrike(nm) { const s = nm.querySelector('.strike'); if (!s) return
 /* ===== NAVEGAÇÃO ===== */
 let curAisle = null, cur = 'inicio', prevTab = 'inicio';
 const SCR = ['inicio', 'lista', 'listas', 'membros', 'casa', 'guardei', 'insights', 'perfil', 'busca', 'oi', 'como', 'cmp1', 'cmp2', 'cmp3', 'fim'];
-const TABOF = { inicio: 'inicio', lista: 'listas', listas: 'listas', cmp1: 'cmp1', membros: 'listas', casa: 'casa', insights: 'insights' };
+const TABOF = { inicio: 'inicio', lista: 'listas', listas: 'listas', cmp1: 'listas', membros: 'listas', casa: 'casa', perfil: 'perfil' };
 function go(s, arg) {
   if (s === 'pe' || s === 'cor') s = 'lista';
   SCR.forEach(k => $('s-' + k).classList.toggle('off', k !== s)); cur = s;
@@ -335,8 +337,8 @@ function renderListas() {
   h += D.lists.map((l, i) => {
     const act = l.items.filter(x => !x.later), n = act.length, d = act.filter(x => x.on).length, fa = aislesOf(l)[0];
     return `<div class="row" data-l="${l.id}" role="button" tabindex="0">${fa ? ico(cols[i % 5], (AIS[fa] || AIS.Outros)[1]) : ico(cols[i % 5], 'cart')}<div class="tx"><div class="t1">${esc(l.name)}</div><div class="t2">${n ? `${n} ${plural(n, 'item', 'itens')} · ${d} no carrinho` : 'Lista vazia'}${l.cloud ? ' · compartilhada' : ''}</div></div>${l.id === D.active ? '<span class="chip on" style="height:30px;font-size:13px;padding:0 12px;box-shadow:none">Em uso</span>' : ''}<button class="more" data-lm="${l.id}" aria-label="Opções de ${esc(l.name)}" style="width:36px;height:36px;border:none;background:none;color:#B9AA9C;font-weight:900;font-size:18px">···</button></div>`;
-  }).join('') + `</div><button class="btn3 white" id="newlistbtn" style="margin-top:16px">+ Criar lista</button>`;
-  $('lbody').innerHTML = h;
+  }).join('') + `</div><button class="btn3 white" id="newlistbtn" style="margin-top:16px">+ Criar lista</button><div class="card list" style="margin-top:16px"><button class="row" id="ls-cmp">${ico('blu', 'scale')}<div class="tx"><div class="t1">Comparar produtos</div><div class="t2">Fotografe dois e eu digo qual levar</div></div>${CHEV}</button></div>`;
+  $('lbody').innerHTML = h; $('ls-cmp').onclick = () => { SFX.tap(); startCompare(null) };
   $('lbody').querySelectorAll('[data-l]').forEach(c => { c.onclick = e => { if (e.target.closest('[data-lm]') || c._lp) { c._lp = false; return } D.active = c.dataset.l; save(); curAisle = null; SFX.plink(); go('lista') }; longPress(c, () => listMenu(c.dataset.l)) });
   $('lbody').querySelectorAll('[data-lm]').forEach(b => b.onclick = e => { e.stopPropagation(); listMenu(b.dataset.lm) });
   $('newlistbtn').onclick = createListSheet;
@@ -502,10 +504,10 @@ function renderPerfil() {
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
-    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
+    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="share-app">${ico('yel', 'users')}<div class="tx"><div class="t1">Indicar o Tomatinho</div><div class="t2">Mande para quem faz compras com você</div></div>${CHEV}</button><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Com o e-mail confirmado, suas listas ficam salvas na sua conta.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7"><a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener" style="color:inherit">Termos</a> · <span id="vtag2">Versão ${APP_VERSION}</span></div>`;
   const pw = $('pf-pw'); if (pw) pw.onclick = () => paywall('geral');
-  $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('Confira o e-mail.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
+  $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('E-mail inválido. Confira e tente de novo.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
   $('pf-name').onchange = e => { D.settings.name = e.target.value.trim(); save(); setAv(); renderPerfil() };
   if (window.Cloud) window.Cloud.menu($('cloudbox'));
   $('t-snd').onclick = () => { D.settings.sound = !D.settings.sound; save(); if (D.settings.sound) { ac(); SFX.plink() } renderPerfil() };
@@ -514,6 +516,7 @@ function renderPerfil() {
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
   $('reset').onclick = deleteAccountSheet;
+  $('share-app').onclick = async () => { const url = 'https://play.google.com/store/apps/details?id=app.tomatinho.lista', text = 'Uso o Tomatinho para organizar a lista de compras. Experimente:'; SFX.tap(); try { if (navigator.share) await navigator.share({ title: 'Tomatinho', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiado.') } } catch (x) {} };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
   $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm(I18N.t('Restaurar este backup? Ele substitui os dados deste aparelho.'))) return; D = d; D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings); save(); setAv(); go('inicio'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
 }
@@ -635,7 +638,7 @@ function editSheet(id) {
    <div><div class="flab">Nome</div><input class="field" id="e-n" value="${esc(t.name)}" placeholder="Ex.: Requeijão" autocomplete="off"></div>
    <div style="display:flex;gap:12px;align-items:flex-end"><div style="flex:1"><div class="flab">Quantidade</div><div class="stepper"><button id="e-m" style="width:46px;height:46px" aria-label="Menos">–</button><div class="h" style="font-size:26px" id="e-q">${qty}</div><button id="e-p" style="width:46px;height:46px" aria-label="Mais">+</button></div></div>
    <div style="width:110px"><div class="flab">Medida</div><input class="field" id="e-u" value="${esc(t.unit || '')}" placeholder="un., kg…"></div></div>
-   <div><div class="flab">Preço total (R$)</div><input class="field" id="e-pr" inputmode="decimal" value="${t.price ? String(t.price).replace('.', ',') : ''}" placeholder="0,00"></div>
+   <div><div class="flab">Preço total (R$)</div><input class="field" id="e-pr" data-money inputmode="numeric" value="${t.price ? moneyMask(Math.round(t.price * 100)) : ''}" placeholder="R$ 0,00"></div>
    <div><div class="flab">Corredor</div><div class="chips" id="e-c">${AISLES.map(x => `<button class="chip ${x === dest ? 'on' : ''}" data-a="${x}">${x}</button>`).join('')}</div></div>
    <button class="btn3" id="e-s">${isNew ? 'Adicionar à lista' : 'Salvar alterações'}</button>`);
   if (isNew) setTimeout(() => $('e-n').focus(), 350);
@@ -646,7 +649,7 @@ function editSheet(id) {
   let dest_touched = false; document.querySelectorAll('#e-c .chip').forEach(c => c.addEventListener('click', () => dest_touched = true));
   $('e-s').onclick = () => {
     const name = $('e-n').value.trim(); if (!name) { restart($('e-n'), 'shake'); return }
-    const price = parseFloat(($('e-pr').value || '0').replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
+    const price = num($('e-pr').value || '0') || 0;
     if (isNew) { const it = addItem(name, qty, dest, price); if (it) { it.unit = $('e-u').value.trim(); it.qty = qty; it.price = price } toast(`${esc(name)} adicionado em ${esc(dest)}.`) }
     else { Object.assign(t, { name, qty, unit: $('e-u').value.trim(), price, aisle: dest }); SFX.stamp(); toast(dest === curAisle ? 'Item atualizado.' : `Movido para ${esc(dest)}.`) }
     save(); closeSheet(); buzz(10);
@@ -817,7 +820,7 @@ async function productPhoto(i, file) {
   renderCmp2();
   setTimeout(() => { const inp = document.querySelector(`.prod[data-i="${i}"] input[data-k="price"]`); if (inp && !inp.value) inp.focus() }, 120);
 }
-const num = v => parseFloat(String(v).replace(',', '.'));
+const num = v => { let s = String(v).replace(/[^0-9,.-]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s) };
 function scoreCmp() {
   const P = CMP.prods.filter(p => p.name.trim() && num(p.price) > 0).map(p => { const ng = p.nutri ? 'abcde'.indexOf(p.nutri) : NaN, ad = num(p.add); return { ...p, pr: num(p.price), sz: num(p.size), su: !isNaN(num(p.sugar)) ? num(p.sugar) : (!isNaN(ng) ? ng * 8 : NaN), ig: !isNaN(num(p.ingr)) ? num(p.ingr) + (isNaN(ad) ? 0 : ad * 3) : NaN, ng, ad, sugar0: num(p.sugar), ingr0: num(p.ingr) } });
   P.forEach(p => p.unit = p.sz > 0 ? p.pr / p.sz * 100 : p.pr);
@@ -861,7 +864,7 @@ $('take').onclick = () => {
 function closePurchase() {
   const l = L(), sp = spentOf(l), on = l.items.filter(i => i.on);
   openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/sacola.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Fechar compra</div><div style="font-weight:700;color:var(--mut);font-size:14px">${on.length} ${on.length === 1 ? 'item marcado' : 'itens marcados'}. Os que faltaram continuam na lista.</div></div></div>
-   <div><div class="flab">Quanto você pagou? (R$)</div><input class="field h" id="paid" inputmode="decimal" style="font-size:26px" value="${sp ? String(Math.round(sp * 100) / 100).replace('.', ',') : ''}" placeholder="0,00"></div>
+   <div><div class="flab">Quanto você pagou? (R$)</div><input class="field h" id="paid" data-money inputmode="numeric" style="font-size:26px" value="${sp ? moneyMask(Math.round(sp * 100)) : ''}" placeholder="0,00"></div>
    <button class="btn3 green" id="c-y">Salvar e comemorar</button><button class="btn3 ghost" id="c-n">Ainda não</button>`);
   $('c-n').onclick = closeSheet;
   $('c-y').onclick = () => {
@@ -963,11 +966,12 @@ const fromIso = s => { const [y, m, d] = (s || '').split('-').map(Number); retur
 let casaFilter = 'todos';
 function renderCasa() {
   const all = (D.home || []).slice().sort((x, y) => x.exp - y.exp), list = all.filter(h => casaFilter === 'todos' || h.place === casaFilter || (casaFilter === 'armario' && h.place === 'fruteira'));
-  const camBtn = `<button class="casa-cam" id="ca-cam">${svgI('camera').replace('<svg', '<svg width="24" height="24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span style="text-align:left"><b>Fotografar validade</b><small>Eu leio a data e coloco no item</small></span></button>`;
+  const camBtn = '';
+  let fab = $('ca-fab'); if (!fab) { fab = document.createElement('button'); fab.id = 'ca-fab'; fab.className = 'fab'; fab.setAttribute('aria-label', 'Fotografar validade'); fab.innerHTML = svgI('camera').replace('<svg', '<svg width="26" height="26" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"'); $('s-casa').appendChild(fab) } fab.onclick = validityPhoto;
   let h = `<div class="help" style="margin:-4px 4px 14px">O que vence primeiro aparece no topo.</div>${camBtn}`;
   if (!all.length) {
     h += `<div style="text-align:center;padding:18px 8px 0"><img src="img/em-casa.png" alt="" style="width:190px;height:190px"><div class="h1" style="font-size:20px;margin-top:6px">Nada por aqui ainda</div><div class="help" style="margin-top:6px">Quando você fechar uma compra, guardo aqui o que pode estragar e te aviso antes de vencer.</div></div><button class="btn3 white" id="ca-add" style="margin-top:16px">Anotar item à mão</button>`;
-    $('cbody').innerHTML = h; $('ca-cam').onclick = validityPhoto; $('ca-add').onclick = () => homeItemSheet(null); return;
+    $('cbody').innerHTML = h; $('ca-add').onclick = () => homeItemSheet(null); return;
   }
   h += `<div class="chips" style="margin:14px 0 4px;flex-wrap:nowrap;overflow-x:auto">${[['todos', 'Todos'], ['geladeira', 'Geladeira'], ['congelador', 'Congelador'], ['armario', 'Armário']].map(([k, t]) => `<button class="chip ${casaFilter === k ? 'on' : ''}" data-cf="${k}">${t}</button>`).join('')}</div>`;
   const row = x => { const [lab, kind] = dueLabel(x); return `<button class="row" data-hi="${x.id}"><div class="tx"><div class="t1">${esc(x.name)}</div><div class="t2">${PLACES[x.place] || ''} · ${x.est ? 'data estimada' : 'vence ' + fmtDay(x.exp)}</div></div><span class="due ${kind}">${esc(lab)}</span></button>` };
@@ -977,7 +981,7 @@ function renderCasa() {
   if (!list.length) h += `<div class="help" style="margin:18px 4px">Nada guardado aqui.</div>`;
   h += `<button class="btn3 white" id="ca-add" style="margin-top:16px">Anotar item à mão</button><div class="help" style="font-size:13px;margin:12px 4px 0">Toque num item para anotar a data, marcar “Usei” ou “Estragou”.</div>`;
   $('cbody').innerHTML = h;
-  $('ca-cam').onclick = validityPhoto; $('ca-add').onclick = () => homeItemSheet(null);
+  $('ca-add').onclick = () => homeItemSheet(null);
   document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { casaFilter = b.dataset.cf; SFX.tap(); renderCasa() });
   document.querySelectorAll('[data-hi]').forEach(b => b.onclick = () => homeItemSheet(D.home.find(x => x.id === b.dataset.hi)));
 }
@@ -1096,17 +1100,16 @@ function drawSplit() {
   const sw = `<button class="sw${SPL.on ? ' on' : ''}" id="sp-on" role="switch" aria-checked="${SPL.on}" aria-label="Dividir a conta" style="border:none;cursor:pointer"></button>`;
   let h = `<div class="card" style="padding:16px 18px;text-align:left"><div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-weight:800;font-size:17px">Dividir a conta</div><div style="font-weight:700;font-size:13px;color:var(--mut)">Mostra quanto cada um paga</div></div>${sw}</div>`;
   if (SPL.on) {
-    h += `<div class="flab" style="margin-top:14px">Quem divide</div><div style="display:flex;flex-wrap:wrap;gap:8px">${SPL.ppl.map((p, i) => `<button class="chip${p.sel ? ' on' : ''}" data-sp="${i}" aria-pressed="${p.sel}" style="height:42px;padding:0 14px 0 6px;gap:8px"><span class="av" style="width:30px;height:30px;font-size:13px;background:${AVC[i % AVC.length]}">${esc(p.n[0].toUpperCase())}</span>${esc(p.n)}${p.sel ? ' ✓' : ''}</button>`).join('')}<button class="chip" id="sp-add" style="height:42px">+ Pessoa</button></div>
+    h += `<div class="flab" style="margin-top:14px">Quem divide</div><div style="display:flex;flex-wrap:wrap;gap:8px">${SPL.ppl.map((p, i) => `<button class="chip${p.sel ? ' on' : ''}" data-sp="${i}" aria-pressed="${p.sel}" style="height:42px;padding:0 14px 0 6px;gap:8px"><span class="av" style="width:30px;height:30px;font-size:13px;background:${AVC[i % AVC.length]}">${esc(p.n[0].toUpperCase())}</span>${esc(p.n)}${p.sel ? ' <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</button>`).join('')}<button class="chip" id="sp-add" style="height:42px">+ Pessoa</button></div>
       <div class="seg" style="margin-top:12px"><button class="${SPL.mode === 'igual' ? 'on' : ''}" data-md="igual">${sh.length === 2 ? 'Metade cada' : 'Partes iguais'}</button><button class="${SPL.mode === 'valor' ? 'on' : ''}" data-md="valor">Valores diferentes</button></div>`;
     if (SPL.mode === 'igual') {
       const v = sh.length ? sh[0].v : 0;
       h += `<div style="display:flex;align-items:flex-end;gap:10px;margin-top:14px"><div style="flex:1"><div class="flab" style="margin:0">Cada um paga</div><div style="font-weight:900;font-size:26px">${money(v)}</div></div></div>`;
     } else {
-      h += `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${SPL.ppl.map((p, i) => p.sel ? `<label style="display:flex;align-items:center;gap:10px;font-weight:800"><span style="flex:1">${esc(p.n)}</span><input class="field" data-vl="${i}" inputmode="decimal" placeholder="0,00" value="${p.v ? (+p.v).toFixed(2).replace('.', ',') : ''}" style="width:130px;height:44px;text-align:right"></label>` : '').join('')}</div>
-        <div style="font-weight:700;font-size:13px;margin-top:8px;color:${Math.abs(diff) < .01 ? 'var(--okd)' : 'var(--red)'}">${Math.abs(diff) < .01 ? '✓ Fecha certinho com o total' : diff > 0 ? `Faltam ${money(diff)} para fechar o total` : `Passou ${money(-diff)} do total`}</div>`;
+      h += `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">${SPL.ppl.map((p, i) => p.sel ? `<label style="display:flex;align-items:center;gap:10px;font-weight:800"><span style="flex:1">${esc(p.n)}</span><input class="field" data-money data-vl="${i}" inputmode="numeric" placeholder="R$ 0,00" value="${p.v ? moneyMask(Math.round(p.v * 100)) : ''}" style="width:130px;height:44px;text-align:right"></label>` : '').join('')}</div>
+        <div style="font-weight:700;font-size:13px;margin-top:8px;color:${Math.abs(diff) < .01 ? 'var(--okd)' : 'var(--red)'}">${Math.abs(diff) < .01 ? 'Fecha certinho com o total' : diff > 0 ? `Faltam ${money(diff)} para fechar o total` : `Passou ${money(-diff)} do total`}</div>`;
     }
     const others = sh.filter(s => s.n.toLowerCase() !== SPL.ppl[0].n.toLowerCase());
-    if (others.length) h += `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${others.map(s => `<button class="chip" data-wa="${esc(s.n)}" style="height:38px;color:var(--red)">Enviar a ${esc(s.n)}</button>`).join('')}</div>`;
   }
   box.innerHTML = `<div style="font-weight:800;font-size:13px;color:var(--mut);margin:16px 4px 8px;text-align:left">Total da compra · ${money(SPL.total)}</div>` + h + `</div>`;
   $('sp-on').onclick = () => { SPL.on = !SPL.on; D.settings.split = SPL.on; if (SPL.on && SPL.ppl.length < 2) { drawSplit(); addSplitPerson(); return } save(); SFX.tap(); drawSplit() };
