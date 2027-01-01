@@ -1,6 +1,6 @@
 // Funciona sem internet no site. Dentro do app Android (localhost) o service worker se desliga
 // e apaga o cache antigo, porque lá os arquivos já vêm no próprio app.
-const CACHE = 'tomatinho-v8-4';
+const CACHE = 'tomatinho-v8-4-1';
 const NATIVE = self.location.hostname === 'localhost';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'i18n.js', 'config.js', 'cloud.js', 'manifest.json', 'img/favicon.png', 'img/icon-192.png'];
 self.addEventListener('install', e => {

@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.4';
+const APP_VERSION = '8.4.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -541,7 +541,7 @@ function renderPerfil() {
   $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0">${D.supporter ? `<span class="apoio sm">${I18N.t('Apoiador')}</span>` : ''}<div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"><input class="field" id="pf-mail" type="email" inputmode="email" value="${esc(s.email || '')}" placeholder="Seu e-mail" autocomplete="email" style="margin-top:8px"></div></div>
     <div class="sech">Preferências</div><div class="card list">${sw('t-snd', s.sound, 'Sons')}${sw('t-vib', s.vibrate, 'Vibração')}${sw('t-cb', s.cb, 'Modo daltônico')}
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
-      <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
+      <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'light', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
     <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="share-app">${ico('yel', 'users')}<div class="tx"><div class="t1">Indicar o Tomatinho</div><div class="t2">Mande para quem faz compras com você</div></div>${CHEV}</button><button class="row" id="rate-btn">${ico('yel', 'star')}<div class="tx"><div class="t1">Avaliar na Play Store</div><div class="t2">Sua nota ajuda mais gente a achar o app</div></div>${CHEV}</button><button class="row" id="cafe-btn">${ico('yel', 'cup')}<div class="tx"><div class="t1">Pague um café pro dev</div><div class="t2">Ajuda o app a seguir grátis</div></div>${CHEV}</button><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Com o e-mail confirmado, suas listas ficam salvas na sua conta.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7"><a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener" style="color:inherit">Termos</a> · <span id="vtag2">Versão ${APP_VERSION}</span></div>`;
@@ -1269,13 +1269,13 @@ function setLang(g) {
   if (cur === 'oi') renderOi(); else if (cur === 'perfil') renderPerfil(); else if (cur === 'como') renderComo(); else rerender();
 }
 function applyTheme() {
-  const t = D.settings.theme || 'auto', dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const t = D.settings.theme || 'light', dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.cb = D.settings.cb ? '1' : '0';
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#201D1B' : '#F1ECE5';
   try { const sb = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SystemBars; if (sb) sb.setStyle({ style: dark ? 'DARK' : 'LIGHT' }) } catch (e) { } // ícones da barra do celular na cor certa
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (D && (D.settings.theme || 'auto') === 'auto') applyTheme() });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (D && (D.settings.theme || 'light') === 'auto') applyTheme() });
 let backMsg = '';
 $('again').onclick = () => { curAisle = null; maybeAskReview(); if (lastFim && lastFim.moved) { go('guardei', lastFim.moved); return } go('inicio'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
 
@@ -1425,7 +1425,7 @@ async function inviteFill() {
   const who = (d.owner || '').trim().split(/\s+/)[0]; if (who) h.textContent = `${who} te convidou!`;
   p.textContent = `${d.name || 'Lista de compras'} · ${d.items} ${plural(d.items, 'item', 'itens')}`;
 }
-if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.4').catch(e => console.warn('lista compartilhada indisponível', e));
+if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.4.1').catch(e => console.warn('lista compartilhada indisponível', e));
 const NATIVE_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 if (NATIVE_APP && 'serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => { if (!rs.length) return; Promise.all(rs.map(r => r.unregister())).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)).then(() => { if (!sessionStorage.getItem('tm-sw')) { sessionStorage.setItem('tm-sw', '1'); location.reload() } }) }).catch(() => { }) }
 else if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = !navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
@@ -1616,7 +1616,7 @@ function renderPerfil() {
   $('pfbody').innerHTML = `<button class="ph8" id="pf-me"><span class="av8 lg">${esc((s.name || 'T')[0].toUpperCase())}</span><span class="tx8"><span class="pn8">${esc(s.name || 'Seu nome')}${D.supporter ? `<span class="sup8">${i8('cup', 14)} Apoia o app</span>` : ''}</span><span class="s8">${signed ? esc(mail) + ' · Conta salva' : 'Toque para mudar seu nome'}</span></span></button>
    <div class="lab8">Preferências</div><div class="c8">
      <div class="pr8">${i8('globe')}<span class="t8">Idioma</span>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
-     <div class="pr8">${i8('moon')}<span class="t8">Tema</span>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div>
+     <div class="pr8">${i8('moon')}<span class="t8">Tema</span>${seg('th', s.theme || 'light', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div>
      <button class="pr8" id="t-rem" role="switch" aria-checked="${s.remind !== false}">${i8('bell')}<span class="t8">Lembretes de validade</span><span class="sw ${s.remind !== false ? 'on' : ''}"></span></button></div>
    <div class="lab8">Acessibilidade</div><div class="c8">${[['t-snd', 'vol', s.sound, 'Sons'], ['t-vib', 'phone', s.vibrate, 'Vibração'], ['t-cb', 'eye', s.cb, 'Cores para daltonismo'], ['t-hc', 'eye', s.hc, 'Alto contraste']].map(([id, ic, on, t]) => `<button class="pr8" id="${id}" role="switch" aria-checked="${!!on}">${i8(ic)}<span class="t8">${t}</span><span class="sw ${on ? 'on' : ''}"></span></button>`).join('')}</div>
    <div class="lab8">Apoie o Tomatinho</div><div class="c8">${rw('share-app', 'send', 'Indicar o Tomatinho')}${rw('rate-btn', 'star', 'Avaliar na Play Store')}${rw('cafe-btn', 'cup', 'Apoiar com um café')}</div>
