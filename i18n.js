@@ -177,6 +177,7 @@
     ['Termos', 'Terms', 'Términos'],
     ['Política de privacidade', 'Privacy policy', 'Política de privacidad'],
     ['Em casa', 'At home', 'En casa'],
+    ['Avaliar na Play Store', 'Rate on Google Play', 'Calificar en Google Play'], ['Sua nota ajuda mais gente a achar o app', 'Your rating helps more people find the app', 'Tu calificación ayuda a que más gente encuentre la app'],
     ['Ao continuar, você aceita os', 'By continuing, you accept the', 'Al continuar, aceptas los'], ['e a', 'and the', 'y la'],
     ['Tire foto de dois produtos e eu mostro qual vale mais a pena: preço, açúcar e ingredientes.', "Snap two products and I'll show which is worth it: price, sugar and ingredients.", 'Toma foto de dos productos y te muestro cuál conviene más: precio, azúcar e ingredientes.'],
     ['Pague um café', 'Buy a coffee', 'Invita un café'], ['Seu café ajuda a manter o app grátis e sem anúncios.', 'Your coffee helps keep the app free and ad-free.', 'Tu café ayuda a mantener la app gratis y sin anuncios.'], ['Favorito', 'Favorite', 'Favorito'], ['Pequeno', 'Small', 'Pequeño'], ['Médio', 'Medium', 'Mediano'], ['Grande', 'Large', 'Grande'], ['Pagar um café', 'Buy a', 'Pagar un café'],

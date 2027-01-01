@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.3';
+const APP_VERSION = '7.4';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -543,7 +543,7 @@ function renderPerfil() {
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
-    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="share-app">${ico('yel', 'users')}<div class="tx"><div class="t1">Indicar o Tomatinho</div><div class="t2">Mande para quem faz compras com você</div></div>${CHEV}</button><button class="row" id="cafe-btn">${ico('yel', 'cup')}<div class="tx"><div class="t1">Pague um café pro dev</div><div class="t2">Ajuda o app a seguir grátis</div></div>${CHEV}</button><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
+    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="share-app">${ico('yel', 'users')}<div class="tx"><div class="t1">Indicar o Tomatinho</div><div class="t2">Mande para quem faz compras com você</div></div>${CHEV}</button><button class="row" id="rate-btn">${ico('yel', 'star')}<div class="tx"><div class="t1">Avaliar na Play Store</div><div class="t2">Sua nota ajuda mais gente a achar o app</div></div>${CHEV}</button><button class="row" id="cafe-btn">${ico('yel', 'cup')}<div class="tx"><div class="t1">Pague um café pro dev</div><div class="t2">Ajuda o app a seguir grátis</div></div>${CHEV}</button><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Com o e-mail confirmado, suas listas ficam salvas na sua conta.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7"><a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener" style="color:inherit">Termos</a> · <span id="vtag2">Versão ${APP_VERSION}</span></div>`;
   const pw = $('pf-pw'); if (pw) pw.onclick = () => paywall('geral');
   $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('E-mail inválido. Confira e tente de novo.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
@@ -554,7 +554,7 @@ function renderPerfil() {
   $('t-cb').onclick = () => { D.settings.cb = !D.settings.cb; save(); applyTheme(); SFX.plink(); renderPerfil() };
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
-  $('reset').onclick = deleteAccountSheet; $('cafe-btn').onclick = () => { SFX.tap(); coffeeSheet() };
+  $('reset').onclick = deleteAccountSheet; $('cafe-btn').onclick = () => { SFX.tap(); coffeeSheet() }; $('rate-btn').onclick = rateApp;
   $('share-app').onclick = async () => { const url = 'https://play.google.com/store/apps/details?id=app.tomatinho.lista', text = 'Uso o Tomatinho para organizar a lista de compras. Experimente:'; SFX.tap(); try { if (navigator.share) await navigator.share({ title: 'Tomatinho', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiado.') } } catch (x) {} };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
   $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm(I18N.t('Restaurar este backup? Ele substitui os dados deste aparelho.'))) return; D = d; D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings); save(); setAv(); go('inicio'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
@@ -927,6 +927,15 @@ const GROC = [
   '<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="13" fill="#7DBB6C" stroke="#3B2A20" stroke-width="3"/><path d="M12 20 q8 -6 16 0 M13 26 q7 -5 14 0" stroke="#4E8A47" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
 ];
 let lastFim = null;
+// pedido de avaliação: janela nativa da Google Play, num momento bom (depois de concluir a 3ª compra), no máximo a cada 90 dias. Sem prêmio e sem perguntar antes se gostou (regras da Play).
+function maybeAskReview() {
+  try {
+    const P = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins.InAppReview; if (!P) return;
+    if ((D.history || []).length < 3 || Date.now() - (D.reviewAt || 0) < 90 * DAY) return;
+    D.reviewAt = Date.now(); save(); setTimeout(() => P.requestReview().catch(() => { }), 900);
+  } catch (e) { }
+}
+function rateApp() { SFX.tap(); window.open('https://play.google.com/store/apps/details?id=app.tomatinho.lista', '_blank') }
 function finale(r) {
   lastFim = r; $('again').textContent = I18N.t(r && r.moved ? 'Concluir' : 'Voltar para o início');
   const goal = +r.goal > 0, ok = !goal || r.paid <= r.goal;
@@ -1222,7 +1231,7 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (D && (D.settings.theme || 'auto') === 'auto') applyTheme() });
 let backMsg = '';
-$('again').onclick = () => { curAisle = null; if (lastFim && lastFim.moved) { go('guardei', lastFim.moved); return } go('inicio'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
+$('again').onclick = () => { curAisle = null; maybeAskReview(); if (lastFim && lastFim.moved) { go('guardei', lastFim.moved); return } go('inicio'); if (backMsg) { setTimeout(() => toast(backMsg, 4000), 500); backMsg = '' } };
 
 /* ===== SHEET / TOAST / CONFETE ===== */
 let lastFocus = null;
