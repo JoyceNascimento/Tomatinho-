@@ -1,8 +1,8 @@
-/* Tomatinho — lista de compras por corredor. Dados ficam só neste aparelho (localStorage). */
+/* Tomatinho — lista de compras por seção. Dados ficam só neste aparelho (localStorage). */
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.2.1';
+const APP_VERSION = '7.3';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -10,7 +10,7 @@ const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim())
 function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
 const isPremium = () => true; // nesta versão tudo é liberado de graça
 const PTAG = '<span class="ptag">★ Premium</span>';
-const PAYWHY = { foto: ['Tire uma foto da sua lista', 'Eu leio o papel ou o caderno e monto a lista por corredor para você.'], comparar: ['Compare antes de levar', 'Escaneie dois produtos e eu mostro qual vale mais a pena.'], geral: ['Tomatinho Premium', 'Tudo o que o Tomatinho faz, sem limites.'] };
+const PAYWHY = { foto: ['Tire uma foto da sua lista', 'Eu leio o papel ou o caderno e monto a lista por seção para você.'], comparar: ['Compare antes de levar', 'Escaneie dois produtos e eu mostro qual vale mais a pena.'], geral: ['Tomatinho Premium', 'Tudo o que o Tomatinho faz, sem limites.'] };
 function paywall(why = 'geral') {
   const [t, p] = PAYWHY[why] || PAYWHY.geral; let plan = 'ano';
   const ok = x => `<div style="display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px"><span style="width:24px;height:24px;border-radius:50%;background:var(--grn);color:var(--grni);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">✓</span>${x}</div>`;
@@ -284,7 +284,7 @@ function renderLista(focusId) {
   if (focusId) { const t = l.items.find(i => i.id === focusId); if (t) op[t.aisle] = true }
   else if (curAisle) { op[curAisle] = true; curAisle = null }
   let h = `<div class="card sum"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="lbl">No carrinho</div><div class="big" id="l-cnt"></div></div><button class="chip" id="l-goal">${hasGoal(l) ? 'Meta ' + money(l.goal) : 'Definir meta'}</button></div><div class="meter" id="l-meter"><i></i></div><div class="help" style="font-size:14px" id="l-goaltx"></div></div><div id="laterslot"></div>`;
-  if (!n) h += `<div class="empty"><img src="img/sonolento.png" alt=""><div class="h1">Sua lista está vazia</div><div class="help">Digite um item aqui embaixo. Eu coloco no corredor certo.</div></div>`;
+  if (!n) h += `<div class="empty"><img src="img/sonolento.png" alt=""><div class="h1">Sua lista está vazia</div><div class="help">Digite um item aqui embaixo. Eu coloco na seção certa.</div></div>`;
   h += as.map(a => {
     const it = itemsOf(l, a), done = it.every(i => i.on), open = op[a] !== undefined ? op[a] : a === firstOpen;
     return `<section class="card aisle ${open ? 'open' : ''} ${done ? 'done' : ''}" data-a="${esc(a)}"><header role="button" tabindex="0" aria-expanded="${open}">${aisleIco(a)}<div class="tx" style="flex:1;min-width:0"><div class="t1">${esc(a)}</div><div class="t2">${aisleSub(l, a)}</div></div>${CHEV}</header>
@@ -428,7 +428,7 @@ function reviewPhoto(name, items, restam) {
     $('rv-go').onclick = () => {
       const l = newList((name || '').trim() || I18N.t('Nova lista')); D.active = l.id;
       items.forEach((t, i) => { if (sel[i]) { addItem(t.name, Math.max(1, Math.round(t.qty)) ) ; const it = L().items[L().items.length - 1]; if (it && t.unit) it.unit = t.unit; if (it && t.qty % 1) it.qty = t.qty } });
-      save(); closeSheet(); SFX.fanfare(); go('lista'); toast(`${k} ${plural(k, 'item organizado', 'itens organizados')} por corredor.`);
+      save(); closeSheet(); SFX.fanfare(); go('lista'); toast(`${k} ${plural(k, 'item organizado', 'itens organizados')} por seção.`);
     };
   };
   SFX.fanfare(); draw();
@@ -438,7 +438,7 @@ function parsePaste(txt) {
 }
 function pasteSheet(name) {
   openSheet(`<div class="grab"></div><div class="h1" style="font-size:24px">Colar uma lista</div>
-    <div class="help" style="margin-top:-6px">Um item por linha ou separado por vírgula. Eu separo por corredor.</div>
+    <div class="help" style="margin-top:-6px">Um item por linha ou separado por vírgula. Eu separo por seção.</div>
     <textarea class="field" id="ps-t" placeholder="2 leite&#10;arroz&#10;pão de forma&#10;detergente"></textarea>
     ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn3 white" id="ps-clip">Colar do que copiei</button>' : ''}
     <button class="btn3" id="ps-go" disabled>Criar lista</button>`);
@@ -449,7 +449,7 @@ function pasteSheet(name) {
     const lines = parsePaste($('ps-t').value); if (!lines.length) return;
     const l = newList((name || '').trim() || I18N.t('Nova lista')); D.active = l.id;
     lines.forEach(s => { const { qty, name } = parseQuick(s); addItem(name, qty) });
-    save(); closeSheet(); SFX.fanfare(); go('lista'); toast(`${lines.length} ${plural(lines.length, 'item organizado', 'itens organizados')} por corredor.`);
+    save(); closeSheet(); SFX.fanfare(); go('lista'); toast(`${lines.length} ${plural(lines.length, 'item organizado', 'itens organizados')} por seção.`);
   };
 }
 
@@ -586,7 +586,7 @@ function renderComo() {
 }
 $('comogo').onclick = () => {
   D.onboarded = true; save(); ac(); SFX.fanfare(); go('inicio');
-  const tip = { caderno: 'Dica: em Listas › Criar lista, você pode colar ou digitar tudo de uma vez.', notas: 'Dica: cole sua lista inteira em Listas › Criar lista. Eu separo por corredor.', cabeca: 'Dica: eu lembro do que você costuma comprar e aviso quando faltar.', nao: 'Vamos começar? Toque em Adicionar itens.' }[D.settings.how];
+  const tip = { caderno: 'Dica: em Listas › Criar lista, você pode colar ou digitar tudo de uma vez.', notas: 'Dica: cole sua lista inteira em Listas › Criar lista. Eu separo por seção.', cabeca: 'Dica: eu lembro do que você costuma comprar e aviso quando faltar.', nao: 'Vamos começar? Toque em Adicionar itens.' }[D.settings.how];
   if (tip) setTimeout(() => toast(tip, 4200), 900);
 };
 
@@ -678,14 +678,14 @@ function editSheet(id) {
    <div style="display:flex;gap:12px;align-items:flex-end"><div style="flex:1"><div class="flab">Quantidade</div><div class="stepper"><button id="e-m" style="width:46px;height:46px" aria-label="Menos">–</button><div class="h" style="font-size:26px" id="e-q">${qty}</div><button id="e-p" style="width:46px;height:46px" aria-label="Mais">+</button></div></div>
    <div style="width:110px"><div class="flab">Medida</div><input class="field" id="e-u" value="${esc(t.unit || '')}" placeholder="un., kg…"></div></div>
    <div><div class="flab">Preço total (R$)</div><input class="field" id="e-pr" data-money inputmode="numeric" value="${t.price ? moneyMask(Math.round(t.price * 100)) : ''}" placeholder="R$ 0,00"></div>
-   <div><div class="flab">Corredor</div><div class="chips" id="e-c">${AISLES.map(x => `<button class="chip ${x === dest ? 'on' : ''}" data-a="${x}">${x}</button>`).join('')}</div></div>
+   <div><div class="flab">Seção</div><select class="field sel" id="e-c">${AISLES.map(x => `<option value="${x}"${x === dest ? ' selected' : ''}>${I18N.t(x)}</option>`).join('')}</select></div>
    <button class="btn3" id="e-s">${isNew ? 'Adicionar à lista' : 'Salvar alterações'}</button>`);
   if (isNew) setTimeout(() => $('e-n').focus(), 350);
-  document.querySelectorAll('#e-c .chip').forEach(c => c.onclick = () => { dest = c.dataset.a; document.querySelectorAll('#e-c .chip').forEach(x => x.classList.toggle('on', x === c)); SFX.plink() });
+  $('e-c').onchange = e => { dest = e.target.value; SFX.plink() };
   const bump = () => { $('e-q').textContent = qty; restart($('e-q'), 'bounce'); SFX.tick(); buzz(5) };
   $('e-m').onclick = () => { qty = Math.max(1, qty - 1); bump() }; $('e-p').onclick = () => { qty++; bump() };
-  $('e-n').oninput = () => { if (isNew && !dest_touched) { const g = guessAisle($('e-n').value); if (g !== 'Outros') { dest = g; document.querySelectorAll('#e-c .chip').forEach(x => x.classList.toggle('on', x.dataset.a === g)) } } };
-  let dest_touched = false; document.querySelectorAll('#e-c .chip').forEach(c => c.addEventListener('click', () => dest_touched = true));
+  $('e-n').oninput = () => { if (isNew && !dest_touched) { const g = guessAisle($('e-n').value); if (g !== 'Outros') { dest = g; $('e-c').value = g } } };
+  let dest_touched = false; $('e-c').addEventListener('change', () => dest_touched = true);
   $('e-s').onclick = () => {
     const name = $('e-n').value.trim(); if (!name) { restart($('e-n'), 'shake'); return }
     const price = num($('e-pr').value || '0') || 0;
@@ -1315,7 +1315,7 @@ $('sq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n 
 let oiIndex = 0;
 const OI = [
   { img: 'tomatinho', rig: true, t: 'Oi! Eu sou o Tomatinho.', p: 'Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.' },
-  { img: 'animado', t: 'Sua lista, por corredor', p: 'Escreva do seu jeito. Eu separo cada item pelo corredor do mercado.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
+  { img: 'animado', t: 'Sua lista, por seção', p: 'Escreva do seu jeito. Eu separo cada item pela seção do mercado.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
   { img: 'pensativo', t: 'Eu cuido da meta e da memória', p: 'Aviso quando a compra chega a 80% do valor que você quer gastar e lembro do que você costuma esquecer.', chips: [['R$ 812 de R$ 1.000', 'top:6%;right:-10%'], ['Faz 2 meses: leite?', 'bottom:8%;left:-10%']] },
   { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['Marco marcou arroz', 'top:10%;left:-12%']] },
   { img: 'curioso', t: 'Compare antes de levar', p: 'Tire foto de dois produtos e eu mostro qual vale mais a pena: preço, açúcar e ingredientes.', chips: [['★ Melhor custo-benefício', 'top:8%;right:-10%'], ['3× menos açúcar', 'bottom:10%;left:-8%']] },
