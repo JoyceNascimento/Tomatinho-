@@ -3,7 +3,7 @@
   "appName": "Tomatinho",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#F1ECE5"
+    "backgroundColor": "#E5262B"
   },
   "plugins": {
     "SystemBars": {

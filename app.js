@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.3';
+const APP_VERSION = '8.3.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -1424,7 +1424,6 @@ async function inviteFill() {
   const who = (d.owner || '').trim().split(/\s+/)[0]; if (who) h.textContent = `${who} te convidou!`;
   p.textContent = `${d.name || 'Lista de compras'} · ${d.items} ${plural(d.items, 'item', 'itens')}`;
 }
-load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); splash(); const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 const NATIVE_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 if (NATIVE_APP && 'serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => { if (!rs.length) return; Promise.all(rs.map(r => r.unregister())).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)).then(() => { if (!sessionStorage.getItem('tm-sw')) { sessionStorage.setItem('tm-sw', '1'); location.reload() } }) }).catch(() => { }) }
@@ -1729,4 +1728,13 @@ $('r-back').onclick = () => { SFX.whoosh(); go('listas') };
 $('so-back').onclick = () => { SFX.whoosh(); go('perfil') };
 $('ls-search').onclick = () => { SFX.tap(); if (L()) go('busca'); else toast('Crie uma lista primeiro.') };
 (function () { const at = applyTheme; applyTheme = function () { at(); document.documentElement.dataset.hc = D && D.settings.hc ? '1' : '0' } })();
-applyTheme();
+
+/* ===== INÍCIO DO APP (no fim do arquivo, depois de tudo definido) ===== */
+load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } splash(); try { go(isOnb() ? 'inicio' : 'oi') } catch (e) { console.error(e) } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
+/* No app Android, links externos (termos, privacidade etc.) abrem no navegador do celular, sem trocar o app pela versão web */
+if (NATIVE_APP) {
+  const wopen = window.open.bind(window), P = window.Capacitor && Capacitor.Plugins;
+  const ext = url => { if (P && P.Browser) P.Browser.open({ url }).catch(() => wopen(url, '_system')); else wopen(url, '_system') };
+  window.open = (url, t, f) => /^https?:/i.test(String(url || '')) ? (ext(String(url)), null) : wopen(url, t, f);
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return; e.preventDefault(); ext(a.href) }, true);
+}
