@@ -175,6 +175,8 @@
     ['Não consegui enviar o código agora. Você pode confirmar depois no Perfil.', "I couldn't send the code now. You can confirm later in Profile.", 'No pude enviar el código ahora. Puedes confirmarlo después en Perfil.'],
     ['Com o e-mail confirmado, suas listas ficam salvas na sua conta.', 'Once your email is confirmed, your lists are saved to your account.', 'Con el correo confirmado, tus listas quedan guardadas en tu cuenta.'],
     ['Termos', 'Terms', 'Términos'],
+    ['Termos de uso', 'Terms of use', 'Términos de uso'],
+    ['Saiba o que é apagado na', 'See what gets deleted in the', 'Mira lo que se borra en la'],
     ['Política de privacidade', 'Privacy policy', 'Política de privacidad'],
     ['Em casa', 'At home', 'En casa'],
     ['Avaliar na Play Store', 'Rate on Google Play', 'Calificar en Google Play'], ['Sua nota ajuda mais gente a achar o app', 'Your rating helps more people find the app', 'Tu calificación ayuda a que más gente encuentre la app'],

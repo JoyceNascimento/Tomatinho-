@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.0.2';
+const APP_VERSION = '8.0.3';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -565,7 +565,7 @@ function deleteAccountSheet() {
   const shared = D.lists.some(l => l.cloud);
   openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pensando.png" style="width:64px;height:64px;flex:none" alt=""><div class="h1" style="font-size:22px">Apagar sua conta?</div></div>
     <div class="help">Isso apaga suas listas, seu histórico de compras, seu nome, seu e-mail e seus pontos.${shared || (window.Cloud && window.Cloud.signedIn && window.Cloud.signedIn()) ? ' Sua conta de login também é apagada, e as listas que você compartilhou deixam de existir para quem estava nelas.' : ''} Não dá para desfazer.</div>
-    <button class="btn3 red" id="del-y">Apagar tudo</button><button class="btn3 ghost" id="del-n">Cancelar</button>`);
+    <button class="btn3 red" id="del-y">Apagar tudo</button><button class="btn3 ghost" id="del-n">Cancelar</button><div class="legal8">Saiba o que é apagado na <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html#apagar-conta" target="_blank" rel="noopener">Política de privacidade</a>.</div>`);
   $('del-n').onclick = closeSheet;
   $('del-y').onclick = async () => {
     $('del-y').disabled = true; $('del-y').textContent = I18N.t('Apagando…');
@@ -1349,7 +1349,8 @@ function oiFoot() {
   $('oifoot').innerHTML = last
     ? `<button class="btn3${OI[0].invite ? ' red' : ''}" id="oi-go">${OI[0].invite ? 'Entrar na lista' : 'Continuar'}</button>
        ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? '<div id="oi-g" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}
-       <button class="btn3 white" id="oi-in">Já tenho conta</button>`
+       <button class="btn3 white" id="oi-in">Já tenho conta</button>
+       <div class="legal8">Ao continuar, você aceita os <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</div>`
     : `<button class="btn3" id="oi-next">Continuar</button>`;
   if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
   const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
@@ -1554,7 +1555,7 @@ function renderPerfil() {
      <button class="pr8" id="t-rem" role="switch" aria-checked="${s.remind !== false}">${i8('bell')}<span class="t8">Lembretes de validade</span><span class="sw ${s.remind !== false ? 'on' : ''}"></span></button></div>
    <div class="lab8">Apoie o Tomatinho</div><div class="c8">${rw('share-app', 'send', 'Indicar o Tomatinho')}${rw('rate-btn', 'star', 'Avaliar na Play Store')}${rw('cafe-btn', 'cup', 'Apoiar com um café')}</div>
    <div class="lab8">Conta</div><div class="c8">${signed ? rw('pf-out', 'out', 'Sair da conta', '') : rw('pf-in', 'shield', 'Salvar minhas listas na conta')}${rw('reset', 'trash', 'Excluir conta', '', 'dang')}</div>
-   <div class="foot8"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos</a> · Versão ${APP_VERSION}<br>© 2027 Tomatinho. Nome, mascote e ilustrações protegidos por direitos autorais.</div>`;
+   <div class="foot8"><a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener">Termos de uso</a> · Versão ${APP_VERSION}<br>© 2027 Tomatinho. Nome, mascote e ilustrações protegidos por direitos autorais.</div>`;
   $('pf-me').onclick = nameSheet;
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
