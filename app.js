@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.1.1';
+const APP_VERSION = '8.2';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -591,11 +591,20 @@ $('comogo').onclick = () => {
 };
 
 /* ===== ABERTURA: TCHAUZINHO ===== */
-function splash() { // só a marca, rápido, e vai direto para o início (sem "Oi" e sem som)
+function splash() { // abertura: itens caem no carrinho e o Tomatinho aparece acenando
   const s = $('splash'); if (!s) return;
-  const native = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
-  if (native) { s.remove(); return } // no app Android o splash do próprio sistema já mostra o Tomatinho
-  setTimeout(() => { s.classList.add('out'); setTimeout(() => s.remove(), 450) }, reduced() ? 300 : 800);
+  const end = () => { s.classList.add('out'); setTimeout(() => s.remove(), 450) };
+  if (reduced()) { setTimeout(end, 400); return }
+  const box = $('scartitems'), cart = $('scart'), spots = [[58, 58], [88, 56], [118, 58], [146, 56], [92, 30], [124, 28]], pieces = ['MINI', 0, 1, 2, 3, 4];
+  spots.forEach(([x, y], k) => setTimeout(() => {
+    const it = document.createElement('div'); it.className = 'citem';
+    it.innerHTML = pieces[k] === 'MINI' ? MINI.replace('width="26" height="26"', 'width="40" height="40"') : GROC[pieces[k]];
+    it.style.left = x * 206 / 200 - 20 + 'px'; it.style.top = y * 156 / 150 - 4 + 'px'; box.appendChild(it);
+    const rot = (Math.random() * 40 - 20) | 0;
+    it.animate([{ transform: `translateY(-220px) rotate(${rot * 5}deg)`, opacity: 1 }, { transform: `translateY(5px) rotate(${rot}deg) scale(1.1,.9)`, opacity: 1, offset: .8 }, { transform: `translateY(0) rotate(${rot}deg)`, opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'both' }).onfinish = () => restart(cart, 'gulp');
+  }, 100 + k * 130));
+  setTimeout(() => { cart.classList.remove('gulp'); restart(cart, 'roll'); $('sptom').classList.add('on') }, 100 + spots.length * 130 + 250);
+  setTimeout(end, 2300);
 }
 
 let helloPlayed = false; // libera o áudio no primeiro toque (sem som de entrada)
@@ -946,7 +955,7 @@ function finale(r) {
   box.innerHTML = ''; tom.classList.remove('on'); cart.classList.remove('roll');
   // lugares dentro do carrinho (2 camadas: fundo e topo do monte)
   const spots = [[58, 58], [88, 56], [118, 58], [146, 56], [72, 32], [104, 28], [134, 32], [92, 8], [120, 6]];
-  const N = reduced() ? 0 : spots.length;
+  const N = 0; cart.style.display = 'none'; $('stage').classList.add('solo');
   const pieces = ['MINI', 0, 1, 'MINI', 2, 3, 4, 5, 6];
   for (let k = 0; k < N; k++) setTimeout(() => {
     const it = document.createElement('div'); it.className = 'citem';
@@ -1378,7 +1387,7 @@ function inviteMode() {
   };
   setTimeout(fill, 200); setTimeout(() => { const d = $('oidots'); if (d) d.style.display = 'none' }, 50);
 }
-load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
+load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); splash(); const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 const NATIVE_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 if (NATIVE_APP && 'serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => { if (!rs.length) return; Promise.all(rs.map(r => r.unregister())).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)).then(() => { if (!sessionStorage.getItem('tm-sw')) { sessionStorage.setItem('tm-sw', '1'); location.reload() } }) }).catch(() => { }) }
