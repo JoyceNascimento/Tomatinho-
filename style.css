@@ -222,9 +222,9 @@ textarea.field{height:auto;min-height:140px;padding:14px 16px;line-height:1.45;r
 @keyframes tomjump{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-28px) scale(.97,1.04)}}
 .conf{position:absolute;pointer-events:none;top:0;left:0;width:10px;height:10px;border-radius:3px;z-index:40}
 /* toast */
-.toast{position:absolute;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:var(--ink);color:#FFF6E8;border-radius:24px;padding:12px 16px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:10px;transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)));visibility:hidden;transition:transform .45s var(--ease),visibility 0s .45s;box-shadow:0 10px 30px rgba(46,35,32,.25)}
+.toast{position:absolute;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));z-index:50;background:#fff;color:var(--ink);border:1px solid #E3DDD6;box-shadow:0 4px 16px rgba(61,43,31,.08);border-radius:24px;padding:12px 16px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:10px;transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)));visibility:hidden;transition:transform .45s var(--ease),visibility 0s .45s;box-shadow:0 10px 30px rgba(46,35,32,.25)}
 .toast.show{transform:none;visibility:visible;transition:transform .45s var(--ease)}
-.toast .undo{margin-left:auto;color:#FFDCCB;background:none;border:none;font-weight:900;font-size:14px;flex:none}
+.toast .undo{margin-left:auto;color:var(--red);background:none;border:none;font-weight:900;font-size:14px;flex:none}
 /* busca */
 .searchbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border:2px solid var(--rim);border-radius:26px;background:var(--card);box-shadow:var(--shs)}
 .searchbox input{flex:1;border:none;outline:none;background:transparent;font:700 16px Nunito,system-ui,sans-serif;color:var(--ink);min-width:0}
@@ -288,7 +288,7 @@ html[data-theme="dark"] .btn3.white{background:var(--card);color:var(--ink)}html
 html[data-theme="dark"] .chip.on,html[data-theme="dark"] .seg button.on{background:#F3EADF;color:#17120F;border-color:#F3EADF}
 html[data-theme="dark"] .tabs button.on svg{background:#4A2420}
 html[data-theme="dark"] .dock{background:linear-gradient(rgba(23,18,15,0),var(--bg) 30%)}
-html[data-theme="dark"] .toast{background:#F3EADF;color:#17120F}
+html[data-theme="dark"] .toast{background:var(--card);color:var(--ink);border-color:#3A2F27}html[data-theme="dark"] .toast .undo{color:#FF8A7A}
 html[data-theme="dark"] .pc.win{background:#1F2E22}
 html[data-theme="dark"] .hero .meter>i{background:#F2C26B}html[data-theme="dark"] .hero .meter{background:rgba(255,255,255,.12)}
 html[data-theme="dark"] .later{color:#BFE6F0;border-color:rgba(255,255,255,.06)}
