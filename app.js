@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.1.2';
+const APP_VERSION = '7.2';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -223,6 +223,7 @@ document.querySelectorAll('.avbtn').forEach(b => b.onclick = () => { SFX.whoosh(
 
 /* ===== INÍCIO ===== */
 function renderInicio() {
+  fabNew('s-inicio');
   if (!L()) return renderInicioVazio();
   const l = L(), act = l.items.filter(i => !i.later), n = act.length, d = act.filter(i => i.on).length, hr = new Date().getHours(), nm = D.settings.name;
   $('i-list').innerHTML = `${svgI('cart').replace('<svg', '<svg width="20" height="20" style="fill:none;stroke:var(--red);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span style="overflow:hidden;text-overflow:ellipsis">${esc(l.name)}</span>`;
@@ -333,15 +334,23 @@ $('l-back').onclick = () => { SFX.whoosh(); go('listas') };
 function renderListas() {
   const mk = monthKey(), hs = D.history.filter(h => h.month === mk), spent = hs.reduce((a, h) => a + h.total, 0), cols = ['yel', 'pch', 'grn', 'blu', 'lil'];
   let h = `<div class="help" style="margin:-4px 2px 16px">${hs.length ? `Em ${MONL[new Date().getMonth()]} você gastou ${money(spent)} em ${hs.length} ${plural(hs.length, 'compra', 'compras')}.` : 'Toque numa lista para abrir. Segure para ver mais opções.'}</div><div class="card list">`;
-  if (!D.lists.length) { $('lbody').innerHTML = `<div class="empty"><img src="img/curioso.png" alt=""><div class="h1">Nenhuma lista ainda</div><div class="help">Crie a primeira do jeito que você já faz.</div></div><button class="btn3" id="newlistbtn">Criar lista</button>`; $('newlistbtn').onclick = createListSheet; return }
+  if (!D.lists.length) { fabNew('s-listas'); $('lbody').innerHTML = `<div class="empty"><img src="img/curioso.png" alt=""><div class="h1">Nenhuma lista ainda</div><div class="help">Crie a primeira do jeito que você já faz.</div></div><button class="btn3" id="newlistbtn">Criar lista</button>`; $('newlistbtn').onclick = createListSheet; return }
   h += D.lists.map((l, i) => {
     const act = l.items.filter(x => !x.later), n = act.length, d = act.filter(x => x.on).length, fa = aislesOf(l)[0];
     return `<div class="row" data-l="${l.id}" role="button" tabindex="0">${fa ? ico(cols[i % 5], (AIS[fa] || AIS.Outros)[1]) : ico(cols[i % 5], 'cart')}<div class="tx"><div class="t1">${esc(l.name)}</div><div class="t2">${n ? `${n} ${plural(n, 'item', 'itens')} · ${d} no carrinho` : 'Lista vazia'}${l.cloud ? ' · compartilhada' : ''}</div></div>${l.id === D.active ? '<span class="chip on" style="height:30px;font-size:13px;padding:0 12px;box-shadow:none">Em uso</span>' : ''}<button class="more" data-lm="${l.id}" aria-label="Opções de ${esc(l.name)}" style="width:36px;height:36px;border:none;background:none;color:#B9AA9C;font-weight:900;font-size:18px">···</button></div>`;
-  }).join('') + `</div><button class="btn3 white" id="newlistbtn" style="margin-top:16px">+ Criar lista</button><div class="card list" style="margin-top:16px"><button class="row" id="ls-cmp">${ico('blu', 'scale')}<div class="tx"><div class="t1">Comparar produtos</div><div class="t2">Fotografe dois e eu digo qual levar</div></div>${CHEV}</button></div>`;
-  $('lbody').innerHTML = h; $('ls-cmp').onclick = () => { SFX.tap(); startCompare(null) };
+  }).join('') + `</div><div class="card list" style="margin-top:16px"><button class="row" id="ls-cmp">${ico('blu', 'scale')}<div class="tx"><div class="t1">Comparar produtos</div><div class="t2">Fotografe dois e eu digo qual levar</div></div>${CHEV}</button></div>`;
+  $('lbody').innerHTML = h; fabNew('s-listas'); $('ls-cmp').onclick = () => { SFX.tap(); startCompare(null) };
   $('lbody').querySelectorAll('[data-l]').forEach(c => { c.onclick = e => { if (e.target.closest('[data-lm]') || c._lp) { c._lp = false; return } D.active = c.dataset.l; save(); curAisle = null; SFX.plink(); go('lista') }; longPress(c, () => listMenu(c.dataset.l)) });
   $('lbody').querySelectorAll('[data-lm]').forEach(b => b.onclick = e => { e.stopPropagation(); listMenu(b.dataset.lm) });
-  $('newlistbtn').onclick = createListSheet;
+  if ($('newlistbtn')) $('newlistbtn').onclick = createListSheet;
+}
+// botão flutuante: bola com +; ao pressionar e segurar, mostra o rótulo
+function fabNew(screen) {
+  let b = $(screen + '-fab'); if (!b) { b = document.createElement('button'); b.id = screen + '-fab'; b.className = 'fabn'; b.setAttribute('aria-label', I18N.t('Nova lista')); b.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>${I18N.t('Nova lista')}</span>`; $(screen).appendChild(b);
+    let t = null; const open = () => { t = setTimeout(() => { b.classList.add('open'); buzz(8) }, 280) }; const close = () => { clearTimeout(t); setTimeout(() => b.classList.remove('open'), 350) };
+    b.addEventListener('pointerdown', open); b.addEventListener('pointerup', close); b.addEventListener('pointerleave', close); b.addEventListener('pointercancel', close);
+    b.onclick = () => { SFX.tap(); createListSheet() } }
+  b.hidden = !D.lists.length;
 }
 function createListSheet() {
   openSheet(`<div class="grab"></div><div class="h1" style="font-size:24px">Nova lista</div>
