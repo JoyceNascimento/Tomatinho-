@@ -74,8 +74,8 @@ textarea.field{height:auto;min-height:140px;padding:14px 16px;line-height:1.45;r
 .flab{font-size:13px;font-weight:800;color:var(--mut);margin:0 4px 6px}
 /* metros */
 .meter{height:8px;border-radius:4px;background:rgba(46,35,32,.09);overflow:hidden;position:relative}
-.meter>i{display:block;height:100%;border-radius:4px;background:var(--ok);transition:width .7s var(--ease),background .4s}
-.meter.warn>i{background:var(--coral)}.meter.over>i{background:var(--red)}
+.meter>i{display:block;height:100%;border-radius:4px;background:var(--sec);transition:width .7s var(--ease),background .4s}
+.meter.warn>i{background:var(--alert)}.meter.over>i{background:var(--red)}
 .hero .meter{background:rgba(255,255,255,.55)}.hero .meter>i{background:#B7791F}
 /* tabs */
 .tabs{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));height:68px;z-index:20;display:flex;justify-content:space-around;align-items:center;background:rgba(255,253,248,.78);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(235,220,198,.9);border-radius:999px;box-shadow:0 10px 30px rgba(61,43,31,.12);padding:0 8px;transition:transform .35s var(--ease)}

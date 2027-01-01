@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.2';
+const APP_VERSION = '7.2.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -469,7 +469,7 @@ function renderMembros() {
   let rows = [], i = 0;
   if (info && info.length) {
     info.sort((x, y) => (y.you - x.you) || (y.owner - x.owner) || (x.at - y.at)).forEach(m => {
-      const sub = m.you ? (m.owner ? 'Você · criou a lista' : 'Você') : m.owner ? '✓ Criou a lista' : `✓ Na lista${m.at ? ' · entrou ' + ago(m.at) : ''}`;
+      const sub = m.you ? (m.owner ? 'Você · criou a lista' : 'Você') : m.owner ? 'Criou a lista' : `Na lista${m.at ? ' · entrou ' + ago(m.at) : ''}`;
       rows.push(`<div class="row">${av(m.you ? me : m.name, i++)}<div class="tx"><div class="t1">${esc(m.you ? me : m.name)}</div><div class="t2"${m.you ? '' : ' style="color:var(--okd)"'}>${esc(sub)}</div></div>${owner && !m.you ? `<button class="more" data-rm="${esc(m.id)}" data-nm="${esc(m.name)}" aria-label="Opções de ${esc(m.name)}">•••</button>` : ''}</div>`);
     });
   } else {
@@ -1317,7 +1317,7 @@ const OI = [
   { img: 'tomatinho', rig: true, t: 'Oi! Eu sou o Tomatinho.', p: 'Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.' },
   { img: 'animado', t: 'Sua lista, por corredor', p: 'Escreva do seu jeito. Eu separo cada item pelo corredor do mercado.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
   { img: 'pensativo', t: 'Eu cuido da meta e da memória', p: 'Aviso quando a compra chega a 80% do valor que você quer gastar e lembro do que você costuma esquecer.', chips: [['R$ 812 de R$ 1.000', 'top:6%;right:-10%'], ['Faz 2 meses: leite?', 'bottom:8%;left:-10%']] },
-  { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['✓ Marco marcou arroz', 'top:10%;left:-12%']] },
+  { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['Marco marcou arroz', 'top:10%;left:-12%']] },
   { img: 'curioso', t: 'Compare antes de levar', p: 'Tire foto de dois produtos e eu mostro qual vale mais a pena: preço, açúcar e ingredientes.', chips: [['★ Melhor custo-benefício', 'top:8%;right:-10%'], ['3× menos açúcar', 'bottom:10%;left:-8%']] },
   { img: 'curioso', rig: true, t: 'Como posso te chamar?', p: '', last: true }
 ];

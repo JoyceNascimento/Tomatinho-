@@ -126,7 +126,7 @@ async function restoreAccount() {
     }
     if (!D.active || !D.lists.some(l => l.id === D.active)) D.active = D.lists[0] && D.lists[0].id;
   }
-  if (changed) { saveLocal(); setAv(); rerender(); toast('Suas listas voltaram! ✓', 3200) }
+  if (changed) { saveLocal(); setAv(); rerender(); toast('Suas listas voltaram!', 3200) }
   D.lists.forEach(l => { if (l.cloud && l.mine === undefined) l.mine = true });
 }
 
@@ -313,7 +313,7 @@ window.Cloud = {
   },
   menu(box) {
     const l = LL(), row = (id, t) => `<button class="row" id="${id}">${t}</button>`;
-    const acct = real() ? `<div class="row" style="cursor:default"><div class="tx"><div class="t1">Listas salvas na sua conta ✓</div><div class="t2">${esc(user.email || '')}</div></div></div>` : row('cl-save', `<div class="tx"><div class="t1">Salvar minhas listas na conta</div><div class="t2">Para trocar de celular ou reinstalar sem perder nada</div></div>`);
+    const acct = real() ? `<div class="row" style="cursor:default"><div class="tx"><div class="t1">Listas salvas na sua conta</div><div class="t2">${esc(user.email || '')}</div></div></div>` : row('cl-save', `<div class="tx"><div class="t1">Salvar minhas listas na conta</div><div class="t2">Para trocar de celular ou reinstalar sem perder nada</div></div>`);
     box.innerHTML = `<div class="card" style="overflow:hidden;margin-bottom:12px">${acct}</div><div class="card" style="overflow:hidden"><div class="lbl" style="padding:12px 16px 0">Lista compartilhada</div>${!l.id ? '' : !l.cloud ? row('cl-share', `Compartilhar “${esc(l.name)}”`)
         : row('cl-inv', 'Convidar alguém') + row('cl-leave', 'Parar de compartilhar neste aparelho')}${real() ? row('cl-out', `Sair da conta <span style="margin-left:auto;font-size:13px;color:var(--mut)">${esc(user.email || '')}</span>`) : ''}</div>`;
     const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
