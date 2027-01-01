@@ -81,7 +81,7 @@
   if (app) document.querySelectorAll('a[href$=".html"]').forEach(function (a) { a.href = a.getAttribute('href') + '?app=1' });
   v.onclick = function (e) {
     e.preventDefault();
-    if (app) { location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=app.tomatinho.lista;end'; return }
+    if (app) { location.href = 'app.tomatinho.lista://voltar'; return }
     if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { history.back(); return }
     try { window.close() } catch (x) { }
     setTimeout(function () { location.href = './' }, 250);

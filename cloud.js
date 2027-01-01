@@ -22,9 +22,9 @@ async function ensureSession() {
 
 /* ===== ENTRAR ===== */
 function loginSheet(why) {
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">${why || 'Lista compartilhada'}</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Entre com seu e-mail. Eu mando um link e um código, sem senha.</div></div></div>
+  openSheet(`<div class="grab"></div><div class="sht8"><div><div class="t8 big">${why || 'Entrar na sua conta'}</div><div class="s8">Digite seu e-mail. Eu mando um código, sem senha.</div></div></div>
    <div><div class="flab">Seu e-mail</div><input class="field" id="cl-mail" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" value="${esc(D.settings.email || '')}"></div>
-   <button class="btn3" id="cl-send">Enviar link</button><button class="btn3 ghost" id="cl-x">Agora não</button><div class="help" style="font-size:12px;text-align:center">${I18N.t('Ao continuar, você aceita os')} <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener" style="color:inherit;font-weight:800">${I18N.t('Termos')}</a> ${I18N.t('e a')} <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener" style="color:inherit;font-weight:800">${I18N.t('Política de privacidade')}</a>.</div>`);
+   <button class="ob8btn" id="cl-send">Enviar código</button><button class="ob8link" id="cl-x">Agora não</button><div class="help" style="font-size:12px;text-align:center">${I18N.t('Ao continuar, você aceita os')} <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener" style="color:inherit;font-weight:800">${I18N.t('Termos')}</a> ${I18N.t('e a')} <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener" style="color:inherit;font-weight:800">${I18N.t('Política de privacidade')}</a>.</div>`);
   $('cl-x').onclick = closeSheet;
   $('cl-send').onclick = async () => {
     const email = $('cl-mail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { restart($('cl-mail'), 'shake'); return }
@@ -100,6 +100,7 @@ async function pushProfile() {
 }
 // ao entrar na conta (novo celular ou reinstalação): traz tudo de volta
 async function restoreAccount() {
+  await new Promise(r => { const w = () => busy ? setTimeout(w, 200) : r(); w() }); // espera o backup terminar, para não trazer uma cópia vazia da lista recém-criada
   const [{ data: prof }, { data: mems }] = await Promise.all([
     sb.from('profiles').select('data').eq('user_id', me()).maybeSingle(),
     sb.from('list_members').select('list_id').eq('user_id', me())]);
@@ -120,6 +121,7 @@ async function restoreAccount() {
   if (ids.length) {
     const [{ data: lists }, { data: rows }] = await Promise.all([sb.from('lists').select('*').in('id', ids), sb.from('items').select('*').in('list_id', ids).eq('deleted', false)]);
     for (const x of lists || []) {
+      if (D.lists.some(l => l.cloud === x.id)) continue;
       const items = (rows || []).filter(r => r.list_id === x.id).map(r => fromRow(r)), snap = {}; items.forEach(i => snap[i.id] = keyOf(i));
       D.lists.push({ id: Math.random().toString(36).slice(2, 9), name: x.name, goal: +x.goal || 0, items, created: Date.parse(x.created_at) || Date.now(), cloud: x.id, snap, snapList: JSON.stringify([x.name, +x.goal || 0]), mine: x.owner === me() });
       changed = true;
@@ -146,7 +148,7 @@ function setMembers(l, rows) {
 function joinedSheet(l, names) {
   const who = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' e ' + names.slice(-1);
   SFX.fanfare(); buzz([20, 40, 20]);
-  openSheet(`<div class="grab"></div><div style="text-align:center"><img src="img/sacola.png" style="width:120px;height:120px" alt=""></div>
+  openSheet(`<div class="grab"></div><div style="text-align:center"><img src="img/m/amigo-laranja.png" style="width:220px;height:auto" alt=""></div>
    <div class="h" style="font-size:26px;text-align:center">${esc(who)} ${names.length > 1 ? 'entraram' : 'entrou'}!</div>
    <div style="font-weight:700;color:var(--mut);font-size:15px;line-height:1.45;text-align:center">Agora vocês cuidam juntos da lista “${esc(l.name)}”.</div>
    <button class="btn3" id="jn-ok">Oba!</button><button class="btn3 ghost" id="jn-see" style="color:var(--red)">Ver pessoas da lista</button>`);
@@ -209,20 +211,16 @@ async function share() {
   await attach(l); await sync(); SFX.fanfare(); inviteSheet();
 }
 function inviteSheet(preName) {
-  const l = LL(), url = inviteUrl(l.cloud), names = Object.values(members);
-  const text = `Vem fazer a lista "${l.name}" comigo no Tomatinho! É só abrir: ${url}`;
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" style="width:64px;height:64px;flex:none" alt=""><div><div class="h" style="font-size:22px">Convidar para a lista</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Quem abrir o convite entra direto na lista “${esc(l.name)}”, sem cadastro.</div></div></div>
-   <div><div class="flab">Para quem é o convite?</div><input class="field" id="iv-name" autocomplete="off" placeholder="Nome da pessoa (opcional)" value="${esc(preName || '')}"></div>
-   <a class="btn3 green" id="iv-wa" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" style="text-decoration:none">Enviar pelo WhatsApp</a>
-   <div><div class="flab">Ou mande por e-mail</div><div style="display:flex;gap:8px"><input class="field" id="iv-mail" type="email" inputmode="email" autocomplete="off" placeholder="E-mail da pessoa"><button class="btn3 white" id="iv-send" style="width:auto;padding:0 18px;flex:none">Enviar</button></div></div>
-   <button class="btn3 white" id="iv-copy">Copiar link do convite</button>
-   ${names.length ? `<div style="font-weight:800;font-size:14px">Na lista: ${names.map(esc).join(', ')}</div>` : ''}
-   <button class="btn3 ghost" id="iv-x">Fechar</button>`);
-  $('iv-x').onclick = closeSheet;
+  const l = LL(), url = inviteUrl(l.cloud);
+  const WA = '<svg class="i8" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8a4.5 4.5 0 0 1-2.8-2.8l.8-1-1-2z"/></svg>';
+  openSheet(`<div class="grab"></div><div class="iv8"><img src="img/m/amigo-laranja.png" alt=""><div class="t8 big">Para quem é o convite?</div></div>
+   <input class="field" id="iv-name" autocomplete="off" placeholder="Nome da pessoa" value="${esc(preName || '')}">
+   <div class="s8" style="text-align:center">Quem aceitar o convite poderá editar “${esc(l.name)}”.</div>
+   <button class="ob8btn wa8" id="iv-wa">${WA} Enviar pelo WhatsApp</button>
+   <button class="ob8link" id="iv-copy">Copiar link</button>`);
   const note = () => { const n = ($('iv-name').value || '').trim(); if (!n) return; l.invites = (l.invites || []).filter(v => v.name.toLowerCase() !== n.toLowerCase()); l.invites.push({ name: n, at: Date.now() }); saveLocal(); if (typeof rerender === 'function') rerender() };
-  $('iv-wa').onclick = () => { note(); SFX.whoosh() };
-  $('iv-send').onclick = () => { note(); const m = $('iv-mail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(m)) { restart($('iv-mail'), 'shake'); return } location.href = `mailto:${encodeURIComponent(m)}?subject=${encodeURIComponent('Convite: lista ' + l.name + ' no Tomatinho')}&body=${encodeURIComponent(text)}` };
-  $('iv-copy').onclick = async () => { note(); try { await navigator.clipboard.writeText(url); toast('Link copiado!') } catch (e) { if (navigator.share) navigator.share({ title: 'Tomatinho', text, url }).catch(() => { }) } };
+  $('iv-wa').onclick = () => { note(); SFX.whoosh(); const n = ($('iv-name').value || '').trim(); const text = `${n ? 'Oi, ' + n + '! ' : ''}Vem fazer a lista "${l.name}" comigo no Tomatinho: ${url}`; window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); closeSheet() };
+  $('iv-copy').onclick = async () => { note(); try { await navigator.clipboard.writeText(url); toast('Link do convite copiado.') } catch (e) { if (navigator.share) navigator.share({ title: 'Tomatinho', url }).catch(() => { }) } };
 }
 let joining = null;
 async function joinFromLink(id) {
@@ -249,7 +247,7 @@ function confirmEmail(email) {
   return new Promise(async res => {
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) { toast('Não consegui enviar o código agora. Você pode confirmar depois no Perfil.'); res(false); return }
-    openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" style="width:64px;height:64px;flex:none" alt=""><div class="h" style="font-size:22px">Confirme seu e-mail</div></div>
+    openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/oi.png" style="width:64px;height:64px;flex:none" alt=""><div class="h" style="font-size:22px">Confirme seu e-mail</div></div>
      <div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.45">Mandei um código para <b>${esc(email)}</b>. Assim suas listas ficam salvas: se trocar de celular ou reinstalar o app, é só entrar de novo.</div>
      <input class="field h" id="ce-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código" style="font-size:26px;text-align:center;letter-spacing:4px">
      <button class="btn3" id="ce-ok">Confirmar</button><button class="btn3 ghost" id="ce-skip">Fazer depois</button>`);
@@ -267,9 +265,17 @@ function confirmEmail(email) {
 const GSVG = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 window.Cloud = {
   confirmEmail,
-  google() { return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }) },
+  async google() {
+    const P = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins;
+    if (!P) return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    // app Android: abre o Google no navegador do celular e volta para o app por app.tomatinho.lista://login
+    const { data, error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'app.tomatinho.lista://login', skipBrowserRedirect: true } });
+    if (error || !data || !data.url) { toast('Não consegui abrir o login do Google. Tente de novo.'); return }
+    if (P.Browser) await P.Browser.open({ url: data.url }); else location.href = data.url;
+  },
   // botão oficial do Google (janela "Fazer login no Tomatinho"); sem client id ou sem script, cai no login por redirecionamento
   async gButton(el, before) {
+    if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) { el.innerHTML = '<button class="ob8btn wht" type="button">' + GSVG + '<span>' + (window.I18N ? I18N.t('Continuar com Google') : 'Continuar com Google') + '</span></button>'; el.firstChild.onclick = () => { before && before(true); window.Cloud.google() }; return }
     const fallback = () => { el.innerHTML = '<button class="btn3 white" type="button">' + GSVG + '<span>Continuar com Google</span></button>'; el.firstChild.onclick = () => { before && before(); window.Cloud.google() } };
     if (!cfg.googleClientId) return fallback();
     try {
@@ -345,3 +351,17 @@ else if (pendingInvite()) { const wait = setInterval(async () => { if (isOnb() &
 let lastActive = D.active;
 setInterval(() => { if (D.active !== lastActive) { lastActive = D.active; if (chan) { sb.removeChannel(chan); chan = null } attached = null; const l = LL(); if (user && l.cloud) attach(l) } }, 800);
 document.addEventListener('visibilitychange', () => { const l = LL(); if (document.visibilityState === 'visible' && user && l.cloud) attach(l) });
+
+/* Volta do login do Google no app Android (app.tomatinho.lista://login) */
+try {
+  const P = window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins;
+  if (P && P.App) P.App.addListener('appUrlOpen', async ({ url }) => {
+    if (!url || !url.startsWith('app.tomatinho.lista://login')) return;
+    try { if (P.Browser) P.Browser.close().catch(() => { }) } catch (e) { }
+    const u = new URL(url.replace('app.tomatinho.lista://', 'https://x/')), h = new URLSearchParams((u.hash || '').slice(1)), code = u.searchParams.get('code');
+    let r = null;
+    if (code) r = await sb.auth.exchangeCodeForSession(code);
+    else if (h.get('access_token')) r = await sb.auth.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token') });
+    if (!r || r.error) toast('Não consegui entrar com o Google. Tente de novo.');
+  });
+} catch (e) { }

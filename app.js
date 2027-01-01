@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.4.1';
+const APP_VERSION = '8.5';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -981,7 +981,7 @@ function maybeAskReview() {
     D.reviewAt = Date.now(); save(); setTimeout(() => P.requestReview().catch(() => { }), 900);
   } catch (e) { }
 }
-function rateApp() { SFX.tap(); window.open('https://play.google.com/store/apps/details?id=app.tomatinho.lista', '_blank') }
+function rateApp() { SFX.tap(); if (NATIVE_APP) { location.href = 'market://details?id=app.tomatinho.lista'; return } window.open('https://play.google.com/store/apps/details?id=app.tomatinho.lista', '_blank') } // no Android abre o app da Play Store
 function finale(r) {
   lastFim = r; $('again').textContent = I18N.t(r && r.moved ? 'Concluir' : 'Voltar para o início');
   const goal = +r.goal > 0, ok = !goal || r.paid <= r.goal;
@@ -1371,7 +1371,7 @@ let oiIndex = 0, OI_INVITE = false;
 const OI = [
   { img: 'img/m/lista.png', bg: 'img/oi/bg1.svg', tag: 'PLANEJAR', t: 'Monto a lista com você', p: 'Fotografe, fale ou cole sua lista. Eu anoto e organizo por seção.' },
   { img: 'img/m/amigo-laranja.png', bg: 'img/oi/bg2.svg', tag: 'COMPRAR', t: 'Compra em equipe', p: 'Quem você convidar edita a lista na hora. No fim, eu divido a conta.' },
-  { img: 'img/m/pesquisando.png', bg: 'img/oi/bg3.svg', tag: 'DECIDIR', t: 'Ajude você a escolher', p: 'Compare preço, ingredientes e mais. É só tirar foto do produto.' },
+  { img: 'img/m/pesquisando.png', bg: 'img/oi/bg3.svg', tag: 'DECIDIR', t: 'Ajudo você a escolher', p: 'Compare preço, ingredientes e mais. É só tirar foto do produto.' },
   { img: 'img/m/geladeira.png', bg: 'img/oi/bg4.svg', tag: 'GUARDAR E USAR', t: 'Eu aviso antes de vencer', p: 'Guardo as validades e lembro você na véspera.' }
 ];
 const LEGAL8 = `${I18N.t('Ao continuar, você aceita os')} <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener">${I18N.t('Termos')}</a> ${I18N.t('e a')} <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener">${I18N.t('Política de Privacidade')}</a>.`;
@@ -1396,16 +1396,16 @@ function oiEntrar() {
   if (window.OI_LOGGED && !OI_INVITE) { go('como'); return } // já entrou na conta: pula o 1.06
   oiIndex = OI.length; $('ob8slides').hidden = true; const v = $('ob8in'); v.hidden = false;
   const native = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
-  const google = window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !native;
-  $('oifoot').innerHTML = `<h2 id="ob8h">${OI_INVITE ? I18N.t('Você foi convidado!') : I18N.t('Salve suas listas')}</h2><p class="ob8lead" id="ob8lead">${OI_INVITE ? I18N.t('Carregando o convite…') : I18N.t('Use em outro celular e compartilhe com quem compra com você.')}</p>
+  const google = window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google;
+  $('oifoot').innerHTML = `<h2 id="ob8h">${OI_INVITE ? I18N.t('Você foi convidado!') : I18N.t('Vamos começar?')}</h2><p class="ob8lead" id="ob8lead">${OI_INVITE ? I18N.t('Carregando o convite…') : I18N.t('Use em outro celular e compartilhe com quem compra com você.')}</p>
     ${google ? '<div class="ob8g" id="oi-g"></div>' : ''}
     <button class="ob8btn" id="oi-mail"><img src="img/oi/mail.svg" alt="">${I18N.t('Continuar com e-mail')}</button>
     <button class="ob8link" id="oi-in">${I18N.t('Já tenho conta')}</button>
     <div class="ob8legal">${LEGAL8}</div>`;
   const next = () => { setAv(); ac(); SFX.plink(); go('como') };
-  const gb = $('oi-g'); if (gb) { if (window.Cloud && window.Cloud.gButton) window.Cloud.gButton(gb, next); else gb.innerHTML = `<button class="ob8btn wht" type="button"><img src="img/oi/google.svg" alt="">${I18N.t('Continuar com Google')}</button>` }
+  const gb = $('oi-g'); if (gb) { if (window.Cloud && window.Cloud.gButton) window.Cloud.gButton(gb, nat => { if (!nat) next() }); else gb.innerHTML = `<button class="ob8btn wht" type="button"><img src="img/oi/google.svg" alt="">${I18N.t('Continuar com Google')}</button>` }
   $('oi-mail').onclick = () => { SFX.plink(); mailSheet8(next) };
-  $('oi-in').onclick = () => { ac(); SFX.plink(); go('como'); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
+  $('oi-in').onclick = () => { ac(); SFX.plink(); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') }; // abre o login; só depois de entrar vai para o 1.07
   if (OI_INVITE) inviteFill();
 }
 function mailSheet8(next) {
@@ -1425,7 +1425,7 @@ async function inviteFill() {
   const who = (d.owner || '').trim().split(/\s+/)[0]; if (who) h.textContent = `${who} te convidou!`;
   p.textContent = `${d.name || 'Lista de compras'} · ${d.items} ${plural(d.items, 'item', 'itens')}`;
 }
-if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.4.1').catch(e => console.warn('lista compartilhada indisponível', e));
+if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.5').catch(e => console.warn('lista compartilhada indisponível', e));
 const NATIVE_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 if (NATIVE_APP && 'serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => { if (!rs.length) return; Promise.all(rs.map(r => r.unregister())).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)).then(() => { if (!sessionStorage.getItem('tm-sw')) { sessionStorage.setItem('tm-sw', '1'); location.reload() } }) }).catch(() => { }) }
 else if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = !navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
@@ -1742,3 +1742,273 @@ if (NATIVE_APP) {
   window.open = (url, t, f) => /^https?:/i.test(String(url || '')) ? (ext(String(url)), null) : wopen(url, t, f);
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return; e.preventDefault(); ext(/\/(termos|privacidade)\.html/.test(a.href) ? a.href.replace(/(\.html)(#|$)/, '$1?app=1$2') : a.href) }, true);
 }
+/* O #app nunca rola: ao focar um campo numa folha, o navegador rolava o #app inteiro e as telas ficavam "vazias" (listas sumindo) */
+(() => { const a = $('app'), fix = () => { if (a.scrollTop || a.scrollLeft) { a.scrollTop = 0; a.scrollLeft = 0 } }; a.addEventListener('scroll', fix, { passive: true }); addEventListener('resize', () => setTimeout(fix, 50)); document.addEventListener('focusout', () => setTimeout(fix, 80)) })();
+
+/* ================= v8.5: correções da versão 32 (Figma v16) ================= */
+Object.assign(I8P, {
+  cart: '<path d="M3 4h2l2.2 11h10.6L20 8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M10 21v-6h4v6"/>',
+  list: '<rect x="5" y="3.5" width="14" height="17.5" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+  wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8a4.5 4.5 0 0 1-2.8-2.8l.8-1-1-2z"/>'
+});
+['missoes', 'indicar'].forEach(k => { if (!SCR.includes(k)) SCR.push(k) }); TABOF.missoes = 'inicio'; TABOF.indicar = 'perfil';
+function go(s, arg) {
+  if (s === 'pe' || s === 'cor') s = 'lista';
+  SCR.forEach(k => { const e = $('s-' + k); if (e) e.classList.toggle('off', k !== s) }); cur = s;
+  const t = TABOF[s]; $('tabs').classList.toggle('hide', !t || s === 'indicar');
+  if (t) { prevTab = s; document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') }) }
+  const sc = $('s-' + s) && $('s-' + s).querySelector('.scroll'); if (sc && s !== 'lista') sc.scrollTop = 0;
+  ({ inicio: renderInicio, lista: () => renderLista(arg), listas: renderListas, membros: renderMembros, casa: renderCasa, guardei: () => renderGuardei(arg), insights: renderInsights, perfil: renderPerfil, busca: openSearch, oi: renderOi, como: renderComo, cmp1: renderCmp1, cmp2: renderCmp2, cmp3: runCmp3, fim: () => finale(arg), resumo: renderResumo, sons: renderSons, missoes: renderMissoes, indicar: renderIndicar }[s] || (() => { }))();
+  if (s === 'cmp3') mission('comparar');
+}
+
+/* ---------- MISSÕES (8.01 a 8.05) ---------- */
+const MISS = [
+  { k: 'lista', g: 0, ic: 'list', bg: '#FFE08F', t: 'Crie sua primeira lista', s: 'Do jeito que você já faz', go: () => createListSheet() },
+  { k: 'item', g: 0, ic: 'plus', bg: '#FFD3B0', t: 'Adicione um item', s: 'Eu separo por seção', go: () => { if (!D.lists.length) return createListSheet(); go('lista'); setTimeout(addItemSheet, 350) } },
+  { k: 'carrinho', g: 0, ic: 'cart', bg: '#FFE08F', t: 'Marque um item no carrinho', s: 'Risque enquanto compra', go: () => D.lists.length ? go('lista') : createListSheet() },
+  { k: 'convite', g: 0, ic: 'users', bg: '#C9DDFF', t: 'Convide alguém para a lista', s: 'Todo mundo edita junto', go: () => { if (!D.lists.length) return createListSheet(); go('lista'); setTimeout(invite, 350) } },
+  { k: 'foto', g: 1, ic: 'cam', bg: '#FFD3B0', t: 'Fotografe uma lista de papel', s: 'Eu leio e separo os itens', go: () => { howSel = 'photo'; createListSheet() } },
+  { k: 'comparar', g: 1, ic: 'cols', bg: '#E3D6FF', t: 'Compare 2 produtos', s: 'Descubra qual vale mais a pena', go: () => startCompare() },
+  { k: 'fechar', g: 1, ic: 'check', bg: '#BFE6C9', t: 'Feche uma compra', s: 'Eu somo e divido a conta', go: () => D.lists.length ? go('lista') : createListSheet() },
+  { k: 'guardar', g: 1, ic: 'home', bg: '#BFE6C9', t: 'Guarde uma compra na aba Em casa', s: 'Eu aviso antes de vencer', go: () => go('casa') },
+  { k: 'validade', g: 1, ic: 'cam', bg: '#C9DDFF', t: 'Fotografe uma validade', s: 'Eu leio a data da embalagem', go: () => { go('casa'); setTimeout(validityPhoto, 350) } }
+];
+const MISS_EXTRA = { k: 'indicar', ic: 'send', bg: '#FFE08F', t: 'Indique o Tomatinho', s: 'Lista é melhor em dupla', go: () => go('indicar') };
+const missDone = k => !!(D.missions && D.missions[k]);
+const missCount = () => MISS.filter(m => missDone(m.k)).length;
+function mission(k) {
+  D.missions = D.missions || {}; if (D.missions[k] || !isOnb()) return; D.missions[k] = Date.now(); save();
+  const m = MISS.find(x => x.k === k); if (!m) return;
+  const n = missCount(), nx = MISS.find(x => !missDone(x.k));
+  setTimeout(() => {
+    if ($('sheet').classList.contains('show')) { toast(`Missão feita · ${n} de ${MISS.length}`); return }
+    SFX.ripen(); buzz([15, 30, 15]);
+    if (n === MISS.length) { go('missoes'); burst($('app'), 30); return }
+    openSheet(`<div class="grab"></div><div class="mf8"><span class="mf8ok">${i8('check', 18)}</span><div><div class="s8">Missão feita · ${n} de ${MISS.length}</div><div class="t8 big">${I18N.t(m.t)}</div></div></div>
+      ${nx ? `<div class="c8 mf8nx"><span class="ob8ico" style="background:${nx.bg}">${i8(nx.ic, 20)}</span><div class="tx8"><div class="s8">Próxima missão</div><div class="t8">${I18N.t(nx.t)}</div></div></div>
+      <button class="ob8btn" id="mf-go">Fazer agora</button>` : ''}<button class="ob8link" id="mf-x">Depois</button>`);
+    if ($('mf-go')) $('mf-go').onclick = () => { closeSheet(); setTimeout(nx.go, 250) };
+    $('mf-x').onclick = closeSheet;
+  }, 900);
+}
+function missionCard() {
+  const n = missCount(); if (n >= MISS.length || D.missHide) return '';
+  const nx = MISS.find(x => !missDone(x.k));
+  return `<button class="ms8card" id="i-miss"><img src="img/oi/missao.png" alt=""><span class="tx8"><span class="t8">Conheça o Tomatinho</span><span class="s8">${n} de ${MISS.length} missões feitas.<br>Próxima: ${I18N.t(nx.t).toLowerCase()}</span><span class="ms8bar"><i style="width:${n / MISS.length * 100}%"></i></span></span><span class="ms8cv">${i8('right', 20)}</span></button>`;
+}
+let missMore = false;
+function renderMissoes() {
+  const n = missCount(), all = n === MISS.length;
+  const row = m => `<div class="ms8row ${missDone(m.k) ? 'done' : ''}"><span class="ob8ico" style="background:${m.bg}">${i8(m.ic, 20)}</span><span class="tx8"><span class="t8">${I18N.t(m.t)}</span><span class="s8">${I18N.t(m.s)}</span></span>${missDone(m.k) ? `<span class="ms8ok">${i8('check', 16)}</span>` : `<button class="ms8do" data-mk="${m.k}">Fazer</button>`}</div>`;
+  const group = (title, arr) => {
+    const done = arr.filter(m => missDone(m.k)), todo = arr.filter(m => !missDone(m.k));
+    const doneRow = done.length > 1 ? `<div class="ms8row done"><span class="ob8ico" style="background:#FFE08F">${i8('cart', 20)}</span><span class="tx8"><span class="t8">${done.length} missões feitas</span><span class="s8">${done.map(m => I18N.t(m.t).split(' ').slice(-1)[0]).join(', ')}</span></span><span class="ms8ok">${i8('check', 16)}</span></div>` : done.map(row).join('');
+    return `<div class="lab8">${title}</div><div class="c8">${doneRow}${todo.map(row).join('')}</div>`;
+  };
+  const g0 = MISS.filter(m => m.g === 0), g1 = MISS.filter(m => m.g === 1), g1show = missMore ? g1 : g1.slice(0, Math.max(2, g1.filter(missDone2 => missDone(missDone2.k)).length + 2));
+  $('msbody').innerHTML = `<div class="ms8top">${cb8('ms-back', 'back', 'Voltar')}<div class="tt8" style="margin:0">Missões</div></div>
+    ${all ? `<div class="ms8all"><img src="img/m/feliz.png" alt=""><div class="s8">${MISS.length} de ${MISS.length} missões</div><div class="tt8">Missões completas!</div><div class="es8">Lista, foto, carrinho e validade: agora é com você. Vamos ao mercado?</div><button class="ob8btn" id="ms-home">Voltar ao início</button><button class="ob8btn wht" id="ms-ind">Indicar o Tomatinho</button></div>`
+      : `<div class="c8 ms8head"><img src="img/oi/missao.png" alt=""><div class="tx8"><div class="t8">${n} de ${MISS.length} feitas</div><div class="s8">Cada missão mostra um jeito de usar o app.</div><div class="ms8bar"><i style="width:${n / MISS.length * 100}%"></i></div></div></div>
+      ${group('Para começar', g0)}${group('No dia a dia', g1show)}${!missMore && g1show.length < g1.length ? `<button class="ob8link" id="ms-more">Mais ${g1.length - g1show.length} missões</button>` : ''}
+      ${missMore || g1show.length === g1.length ? `<div class="lab8">Extra</div><div class="c8">${row(MISS_EXTRA)}</div><div class="es8" style="text-align:center;margin:8px 0 24px">É só um tour: cada missão te mostra um jeito novo de usar o Tomatinho.</div>` : ''}`}`;
+  $('ms-back').onclick = () => { SFX.whoosh(); go('inicio') };
+  if ($('ms-more')) $('ms-more').onclick = () => { missMore = true; SFX.tap(); renderMissoes() };
+  if ($('ms-home')) $('ms-home').onclick = () => { D.missHide = 1; save(); go('inicio') };
+  if ($('ms-ind')) $('ms-ind').onclick = () => go('indicar');
+  document.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const m = MISS.concat(MISS_EXTRA).find(x => x.k === b.dataset.mk); SFX.tap(); m.go() });
+}
+// quando cada coisa acontece, marca a missão
+{ const _nl = newList; newList = function (...a) { const r = _nl(...a); mission('lista'); return r };
+  const _ai = addItem; addItem = function (...a) { const r = _ai(...a); if (r) mission('item'); return r };
+  const _th = toHome; toHome = function (...a) { const r = _th(...a); if (r && (r.length || r > 0)) mission('guardar'); return r };
+  const _tg = toggleItem; toggleItem = function (id) { _tg(id); const t = L() && L().items.find(i => i.id === id); if (t && t.on) mission('carrinho') };
+  const _ia = callIA; callIA = async function (d, mode) { const out = await _ia(d, mode); try { if (out && out._status === 200) { if (mode === 'lista') mission('foto'); if (mode === 'validade' && out.legivel) mission('validade') } } catch (e) { } return out };
+  const _inv = invite; invite = function (...a) { const r = _inv.apply(this, a); mission('convite'); return r };
+}
+
+/* ---------- INÍCIO: missões, compra concluída (2.09) e lembrete do que faltou ---------- */
+function renderInicio() {
+  fabNew('s-inicio'); setAv();
+  $('i-hi').innerHTML = D.lists.length ? hello() : 'Oi' + (D.settings.name ? ', ' + esc(D.settings.name) : '') + '!';
+  let h = '';
+  const soon = (D.home || []).filter(x => daysLeft(x) >= 0 && daysLeft(x) <= 1);
+  if (soon.length) { const today = soon.some(x => daysLeft(x) === 0); h += `<button class="alert8" id="i-due"><img src="img/m/oi.png" alt=""><div><b>${soon.length} ${plural(soon.length, 'item vence', 'itens vencem')} ${today ? 'hoje' : 'amanhã'}</b><span>Confira na aba Em casa.</span></div></button>` }
+  const last = (D.history || []).slice(-1)[0], showDone = last && !last.seen && Date.now() - (last.date || 0) < 2 * DAY;
+  if (showDone) { const n = (last.items || []).length; h += `<div class="c8 dn8"><div class="dn8h"><img src="img/oi/feita.png" alt=""><div><div class="ok8">${i8('check', 14)} Compra concluída</div><div class="t8">${esc(last.list || 'Compra')}</div><div class="s8">${n} ${plural(n, 'item', 'itens')} · ${money(last.total)}</div></div></div><div class="es8">A lista está em Concluídas. Se usar de novo, os itens voltam desmarcados.</div><div class="dn8a"><button class="ob8btn" id="dn-again">${i8('repeat', 20)} Usar de novo</button><button class="ob8btn wht" id="dn-res">Abrir resumo</button></div></div>` }
+  const lt = laterAll();
+  if (lt.length && D.lists.length) h += `<button class="c8 lt8" id="i-later"><span class="ob8ico" style="background:#FFE08F">${i8('bell', 20)}</span><span class="tx8"><span class="t8">Faltou no mercado</span><span class="s8">${lt.slice(0, 3).map(x => esc(x.t.name.toLowerCase())).join(', ')}${lt.length > 3 ? '…' : ''} · para a próxima compra</span></span>${i8('right', 20)}</button>`;
+  if (!D.lists.length) {
+    h += missionCard() + `<div class="empty8"><img src="img/m/dormindo.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Me acorde criando a primeira: fale, fotografe, cole ou digite.</div><button class="btn3" id="i-new">${i8('plus', 20)} Criar lista</button></div>`;
+    $('i-body').innerHTML = h; $('i-new').onclick = createListSheet;
+  } else {
+    const ls = D.lists.slice().sort((a, b) => (b.id === D.active) - (a.id === D.active)).slice(0, 3);
+    h += missionCard() + `<div class="sh8"><span>Suas listas</span><button class="lk8" id="i-all">Todas as listas</button></div>${ls.map(l => listCard(l, l.id === D.active)).join('')}<div id="remindslot"></div>`;
+    $('i-body').innerHTML = h; $('i-all').onclick = () => { SFX.whoosh(); go('listas') }; wireListCards($('i-body'));
+    delete $('remindslot').dataset.k; renderReminder();
+  }
+  if ($('i-due')) $('i-due').onclick = () => { SFX.whoosh(); go('casa') };
+  if ($('i-miss')) $('i-miss').onclick = () => { SFX.whoosh(); go('missoes') };
+  if ($('i-later')) $('i-later').onclick = laterAllSheet;
+  if (showDone) { $('dn-again').onclick = () => { last.seen = 1; save(); useAgain(last.id) }; $('dn-res').onclick = () => { last.seen = 1; save(); resumoId = last.id; go('resumo') } }
+}
+
+/* ---------- "Não achei no mercado": lembrete na Início e ao criar uma lista nova, nunca grudado nos itens ---------- */
+function laterAll() { const out = []; D.lists.forEach(l => l.items.forEach(t => { if (t.later) out.push({ l, t }) })); return out }
+function laterAllSheet() {
+  const lt = laterAll(); if (!lt.length) { closeSheet(); rerender(); return }
+  openSheet(`<div class="grab"></div><div class="sht8"><div><div class="t8 big">Para a próxima compra</div><div class="s8">Não tinha no mercado. Quando você criar ou abrir a próxima lista, eu lembro.</div></div>${cb8('la-x', 'x', 'Fechar')}</div>
+   <div class="c8">${lt.map(({ l, t }) => `<div class="pr8"><span class="tx8"><span class="t8">${esc(t.name)}</span><span class="s8">${esc(l.name)} · ${esc(t.aisle)}</span></span><button class="ms8do" data-lb="${t.id}">Voltar à lista</button><button class="cb8 sm" data-ld="${t.id}" aria-label="Tirar ${esc(t.name)}">${i8('trash', 18)}</button></div>`).join('')}</div>`);
+  $('la-x').onclick = closeSheet;
+  const find = id => laterAll().find(x => x.t.id === id);
+  document.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { const x = find(b.dataset.lb); if (x) { delete x.t.later; save(); SFX.add() } laterAllSheet(); rerender() });
+  document.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => { const x = find(b.dataset.ld); if (x) { x.l.items = x.l.items.filter(i => i.id !== x.t.id); save(); SFX.crumple() } laterAllSheet(); rerender() });
+}
+function renderLater() {
+  const l = L(), slot = $('laterslot'); if (!slot || !l) return;
+  // só numa lista diferente da que tem o item guardado, e se ele ainda não estiver nela
+  const have = new Set(l.items.map(i => norm(i.name))), lt = laterAll().filter(x => x.l.id !== l.id && !have.has(norm(x.t.name)));
+  if (!lt.length) { slot.innerHTML = ''; return }
+  slot.innerHTML = `<div class="c8 lt8 in"><span class="ob8ico" style="background:#FFE08F">${i8('bell', 20)}</span><span class="tx8"><span class="t8">Faltou na última compra</span><span class="s8">${lt.slice(0, 3).map(x => esc(x.t.name.toLowerCase())).join(', ')}${lt.length > 3 ? '…' : ''}</span></span><button class="ms8do" id="lt-add">Adicionar</button></div>`;
+  $('lt-add').onclick = () => { lt.forEach(({ l: o, t }) => { o.items = o.items.filter(i => i.id !== t.id); delete t.later; t.on = false; l.items.push(t) }); save(); SFX.add(); toast(`${lt.length} ${plural(lt.length, 'item voltou', 'itens voltaram')} para esta lista.`); renderLista() };
+}
+
+/* ---------- Toque longo numa lista (com Apagar lista, 2.05) ---------- */
+function listMenu(id) {
+  const l = D.lists.find(x => x.id === id); if (!l) return;
+  openSheet(`<div class="grab"></div><div class="sht8"><div><div class="t8 big">${esc(l.name)}</div><div class="s8">${l.items.length} ${plural(l.items.length, 'item', 'itens')}</div></div>${cb8('lm-x', 'x', 'Fechar')}</div>
+   <div class="c8">${[['lm-open', 'list', 'Abrir lista'], ['lm-inv', 'addp', 'Convidar alguém'], ['lm-ren', 'pen', 'Renomear']].map(([i, ic, t]) => `<button class="op8" id="${i}"><span class="oi8">${i8(ic, 20)}</span><span class="tx8"><span class="t8">${t}</span></span></button>`).join('')}</div>
+   <div class="c8"><button class="op8 dang" id="lm-del"><span class="oi8">${i8('trash', 20)}</span><span class="tx8"><span class="t8">Apagar lista</span></span></button></div>`);
+  $('lm-x').onclick = closeSheet;
+  $('lm-open').onclick = () => { D.active = id; save(); closeSheet(); go('lista') };
+  $('lm-inv').onclick = () => { D.active = id; save(); closeSheet(); go('lista'); setTimeout(invite, 350) };
+  $('lm-ren').onclick = () => renameSheet(l);
+  $('lm-del').onclick = () => delListSheet(l);
+}
+function renameSheet(l) {
+  openSheet(`<div class="grab"></div><div class="t8 big">Renomear lista</div><input class="field" id="rn-n" value="${esc(l.name)}" autocomplete="off"><button class="ob8btn" id="rn-ok">Salvar</button><button class="ob8link" id="rn-x">Cancelar</button>`);
+  setTimeout(() => $('rn-n').focus(), 300); $('rn-x').onclick = closeSheet;
+  $('rn-ok').onclick = () => { const n = $('rn-n').value.trim(); if (!n) { restart($('rn-n'), 'shake'); return } l.name = n; save(); closeSheet(); SFX.stamp(); rerender() };
+}
+function delListSheet(l) {
+  const p = peopleOf(l).filter(n => n && n.toLowerCase() !== (D.settings.name || '').toLowerCase()), n = l.items.length;
+  openSheet(`<div class="grab"></div><div class="t8 big">Excluir “${esc(l.name)}”?</div><div class="s8" style="font-size:15px">${n ? `${n === 1 ? 'O item será excluído' : `Os ${n} itens serão excluídos`}` : 'A lista será excluída'}${p.length ? ` para você e para ${esc(p.join(', '))}` : ''}. Não dá para desfazer.</div>
+   <button class="ob8btn" id="dl-ok">Excluir lista</button><button class="ob8btn wht" id="dl-x">Manter lista</button>`);
+  $('dl-x').onclick = closeSheet;
+  $('dl-ok').onclick = () => {
+    D.lists = D.lists.filter(x => x.id !== l.id); if (D.active === l.id) D.active = D.lists[0] ? D.lists[0].id : null;
+    save(); closeSheet(); SFX.crumple(); buzz(20); toast(`Lista “${esc(l.name)}” excluída.`); if (cur === 'lista') go('listas'); else rerender();
+  };
+}
+
+/* ---------- Convidar (5.01) e Indicar (9.01, 9.02) ---------- */
+function renderIndicar() {
+  const url = 'https://play.google.com/store/apps/details?id=app.tomatinho.lista', text = 'Uso o Tomatinho para organizar a lista de compras. Experimente: ' + url;
+  $('in-wa').innerHTML = `${i8('wa', 22)} Enviar pelo WhatsApp`; $('in-copy').innerHTML = `${i8('copy', 20)} Copiar link`; $('in-copy').disabled = false;
+  $('in-back').onclick = () => { SFX.whoosh(); go(prevTabOf()) };
+  $('in-wa').onclick = () => { SFX.whoosh(); mission('indicar'); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank') };
+  $('in-copy').onclick = async () => { try { await navigator.clipboard.writeText(url) } catch (e) { } mission('indicar'); SFX.plink(); $('in-copy').innerHTML = `${i8('check', 20)} Link copiado`; $('in-copy').disabled = true; toast('Link copiado. É só colar onde quiser.') };
+}
+let backFromIndicar = 'perfil'; const prevTabOf = () => backFromIndicar;
+(() => { const b = $('share-app'); })();
+
+/* ---------- Compra feita (6.01, 6.02) ---------- */
+function finale(r) {
+  lastFim = r; D.history.forEach(h => { if (h.id !== r.hid) h.seen = 1 }); save();
+  $('again').textContent = I18N.t('Fechar');
+  $('fm-sub').textContent = `${r.list || 'Compra'} · ${r.n} ${plural(r.n, 'item', 'itens')}`;
+  $('fm-tot').textContent = money(r.paid);
+  SFX.fanfare(); buzz([30, 60, 30]); setTimeout(() => burst($('fimimg'), 30), 200); restart($('fimimg'), 'bounce');
+  mission('fechar');
+  SPL = null; renderSplit(r);
+}
+function drawSplit() {
+  const box = $('split'); if (!box || !SPL) return;
+  const sh = splitShares(), sum = Math.round(sh.reduce((a, s) => a + s.v, 0) * 100) / 100, diff = Math.round((SPL.total - sum) * 100) / 100;
+  const av = (n, i) => `<span class="av8 sm" style="background:${AVC[i % AVC.length]}">${esc((n || '?')[0].toUpperCase())}</span>`;
+  let h = `<div class="c8 sp8"><div class="sp8h"><span class="t8">Dividir a conta</span><button class="sw${SPL.on ? ' on' : ''}" id="sp-on" role="switch" aria-checked="${SPL.on}" aria-label="Dividir a conta"></button></div>`;
+  if (SPL.on) {
+    h += `<div class="lab8" style="margin:16px 0 8px">Quem divide</div><div class="sp8p">${SPL.ppl.map((p, i) => `<button class="sp8c${p.sel ? ' on' : ''}" data-sp="${i}" aria-pressed="${p.sel}">${av(p.n, i)}<span>${esc(p.n)}</span>${p.sel ? i8('check', 16) : ''}</button>`).join('')}<button class="sp8c add" id="sp-add">${i8('plus', 16)}<span>Pessoa</span></button></div>
+      <div class="seg seg8 full" style="margin-top:14px"><button class="${SPL.mode === 'igual' ? 'on' : ''}" data-md="igual">Partes iguais</button><button class="${SPL.mode === 'valor' ? 'on' : ''}" data-md="valor">Valores diferentes</button></div>`;
+    if (SPL.mode === 'igual') h += `<div class="sp8r"><div><div class="s8">Cada pessoa paga</div><div class="sp8v">${money(sh.length ? sh[0].v : 0)}</div></div><div class="s8">${money(SPL.total)} ÷ ${sh.length}</div></div>`;
+    else h += `<div class="sp8vals">${SPL.ppl.map((p, i) => p.sel ? `<label class="sp8row">${av(p.n, i)}<span>${esc(p.n)}</span><input class="field" data-money data-vl="${i}" inputmode="numeric" value="${p.v ? moneyMask(Math.round(p.v * 100)) : ''}" placeholder="R$ 0,00"></label>` : '').join('')}</div>
+      <div class="sp8ok ${Math.abs(diff) < .01 ? 'ok' : 'bad'}">${Math.abs(diff) < .01 ? `${i8('check', 16)} Fechou certinho: ${money(SPL.total)}` : diff > 0 ? `Faltam ${money(diff)} para fechar ${money(SPL.total)}` : `Passou ${money(-diff)} de ${money(SPL.total)}`}</div>`;
+  }
+  box.innerHTML = h + `</div>`;
+  $('sp-on').onclick = () => { SPL.on = !SPL.on; D.settings.split = SPL.on; if (SPL.on && SPL.ppl.length < 2) { drawSplit(); addSplitPerson(); return } save(); SFX.tap(); drawSplit() };
+  if (!SPL.on) return keepSplit();
+  box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { const p = SPL.ppl[+b.dataset.sp]; p.sel = !p.sel; SFX.tap(); drawSplit() });
+  box.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { const eq = (SPL.mode = 'igual', splitShares()); SPL.mode = b.dataset.md; if (SPL.mode === 'valor' && !SPL.ppl.some(p => p.v)) eq.forEach(x => { const p = SPL.ppl.find(q => q.n === x.n); if (p) p.v = x.v }); SFX.tap(); drawSplit() });
+  box.querySelectorAll('[data-vl]').forEach(inp => inp.onchange = () => { SPL.ppl[+inp.dataset.vl].v = num(inp.value) || 0; drawSplit() });
+  $('sp-add').onclick = addSplitPerson;
+  keepSplit();
+}
+
+/* ---------- Café (7.04, 7.05, 7.06) ---------- */
+async function coffeeSheet() {
+  let pick = 1; const price = CAFES.map(c => c[2]); const P = iap();
+  const draw = () => {
+    openSheet(`<div class="grab"></div><div class="cf8h"><div class="t8 big">${I18N.t('Pague um café')}</div><div class="s8">${I18N.t('Seu café ajuda a manter o app grátis e sem anúncios.')}</div></div>
+      <div class="cf8row">${CAFES.map((c, i) => `<button class="cf8c${i === pick ? ' on' : ''}" data-cup="${i}" aria-pressed="${i === pick}">${i === 1 ? `<span class="cf8tag">${I18N.t('Sugestão')}</span>` : ''}<span class="cf8i"><svg width="${c[3]}" height="${c[3]}" viewBox="0 0 52 52" fill="none" aria-hidden="true">${CUP}</svg></span><span class="t8">${I18N.t(c[1])}</span><span class="s8">${price[i]}</span></button>`).join('')}</div>
+      <button class="ob8btn" id="cf-go">${I18N.t('Pagar um café')} ${I18N.t(CAFES[pick][1]).toLowerCase()}</button>
+      <div class="s8" style="text-align:center">${I18N.t('Pagamento único pelo Google Play. Você ganha um selo no Perfil.')}</div>
+      <button class="ob8link" id="cf-x">${I18N.t('Agora não')}</button>`);
+    document.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { pick = +b.dataset.cup; SFX.tap(); draw() });
+    $('cf-x').onclick = closeSheet; $('cf-go').onclick = pay;
+  };
+  const fail = () => {
+    openSheet(`<div class="grab"></div><div class="cf8h"><img src="img/m/pensando.png" alt="" style="width:120px;height:auto"><div class="t8 big">Pagamento não concluído</div><div class="s8">O Google Play não confirmou. Tente de novo ou mude a forma de pagamento.</div></div>
+      <button class="ob8btn" id="pf-re">Tentar de novo</button><button class="ob8link" id="pf-x">Agora não</button>`);
+    $('pf-re').onclick = draw; $('pf-x').onclick = closeSheet;
+  };
+  const pay = async () => {
+    if (!P) { closeSheet(); toast('O café é pago pela Google Play, no app Android.', 3600); return }
+    $('cf-go').disabled = true;
+    try {
+      await P.purchaseProduct({ productIdentifier: CAFES[pick][0], productType: 'inapp', isConsumable: true });
+      D.supporter = true; save(); SFX.fanfare(); coffeeThanks(); if (cur === 'perfil') renderPerfil();
+    } catch (e) { const m = String((e && (e.message || e.code)) || ''); if (/cancel/i.test(m)) { if ($('cf-go')) $('cf-go').disabled = false; return } console.warn('cafe', m); fail() }
+  };
+  draw();
+  if (P) try { const r = await P.getProducts({ productIdentifiers: CAFES.map(c => c[0]), productType: 'inapp' }); (r.products || []).forEach(p => { const i = CAFES.findIndex(c => c[0] === p.identifier); if (i >= 0 && p.priceString) price[i] = p.priceString }); if ($('cf-go')) draw() } catch (e) { }
+}
+function coffeeThanks() {
+  openSheet(`<div class="grab"></div><div class="cf8h"><img src="img/m/cafe.png" alt="" style="width:170px;height:auto"><div class="t8 big">Café enviado!</div><div class="s8">Obrigado! Seu apoio ajuda a manter o app grátis.</div></div>
+    <div class="c8 cf8selo"><span class="sup8">${i8('cup', 14)} Apoia o Tomatinho</span><span class="s8">Este selo aparece no seu Perfil</span></div>
+    <button class="ob8btn" id="ct-ok">Voltar ao app</button>`);
+  burst($('app'), 18); $('ct-ok').onclick = closeSheet;
+}
+
+/* no Perfil, "Indicar o Tomatinho" abre a tela 9.01 */
+{ const _rp = renderPerfil; renderPerfil = function () { _rp(); const b = $('share-app'); if (b) b.onclick = () => { SFX.whoosh(); backFromIndicar = 'perfil'; go('indicar') } } }
+/* "+10 tomatinhos" não existe mais (não há pontuação) */
+{ const _t = toast; toast = function (m, ms) { return _t(String(m).replace(/\s*·\s*\+\d+ tomatinhos/i, ''), ms) } }
+
+/* ---------- Pessoas na lista (5.02, 5.03) ---------- */
+function renderMembros() {
+  const l = LL(); if (!l || !l.id) { go('listas'); return }
+  const me = D.settings.name || I18N.t('Você'), p = peopleOf(l);
+  const info = l.cloud && window.Cloud && window.Cloud.peopleInfo ? window.Cloud.peopleInfo(l) : null;
+  const owner = l.cloud && window.Cloud && window.Cloud.amOwner ? window.Cloud.amOwner(l) : !l.cloud;
+  const av = (n, i) => `<span class="av8" style="background:${AVC[i % AVC.length]}">${esc((n || '?').trim()[0] || '?').toUpperCase()}</span>`;
+  const rows = []; let i = 0;
+  if (info && info.length) info.sort((x, y) => (y.you - x.you) || (y.owner - x.owner) || (x.at - y.at)).forEach(m => rows.push(`<div class="pr8">${av(m.you ? me : m.name, i++)}<span class="tx8"><span class="t8">${esc(m.you ? me + ' (você)' : m.name)}</span><span class="s8">${m.owner ? 'Criou a lista' : m.at ? 'Entrou ' + ago(m.at) : 'Na lista'}</span></span>${owner && !m.you ? `<button class="cb8 sm" data-rm="${esc(m.id)}" data-nm="${esc(m.name)}" aria-label="Opções de ${esc(m.name)}">${i8('more', 18)}</button>` : ''}</div>`));
+  else (p.length ? p : [me]).forEach(n => rows.push(`<div class="pr8">${av(n, i++)}<span class="tx8"><span class="t8">${esc(n === me ? me + ' (você)' : n)}</span><span class="s8">${!p.length ? 'Criou a lista' : 'Na lista'}</span></span></div>`));
+  (l.invites || []).forEach((v, k) => rows.push(`<div class="pr8"><span class="av8" style="background:#B9AA9C">${esc((v.name || '?').trim()[0] || '?').toUpperCase()}</span><span class="tx8"><span class="t8">${esc(v.name)}</span><span class="s8">Convite enviado ${ago(v.at)}</span></span><button class="ms8do" data-re="${k}">Reenviar</button></div>`));
+  $('mbody').innerHTML = `<div class="ms8top">${cb8('mb-back', 'back', 'Voltar')}<div class="tt8" style="margin:0">Pessoas</div></div><div class="s8" style="margin:-4px 0 12px">Na lista “${esc(l.name)}”</div><div class="c8">${rows.join('')}</div><button class="ob8btn" id="mb-inv" style="margin-top:16px">${i8('addp', 20)} Convidar mais alguém</button>`;
+  $('mb-back').onclick = () => { SFX.whoosh(); go('lista') }; $('mb-inv').onclick = invite;
+  document.querySelectorAll('[data-re]').forEach(b => b.onclick = () => { const v = l.invites[+b.dataset.re]; SFX.tap(); if (window.Cloud && window.Cloud.inviteAgain && l.cloud) window.Cloud.inviteAgain(v.name); else invite() });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = b.dataset.rm, nm = b.dataset.nm;
+    openSheet(`<div class="grab"></div><div class="t8 big">Tirar ${esc(nm)} da lista?</div><div class="s8">${esc(nm)} não vai mais ver nem editar “${esc(l.name)}”.</div><button class="ob8btn" id="rm-go">Tirar da lista</button><button class="ob8btn wht" id="rm-x">Cancelar</button>`);
+    $('rm-x').onclick = closeSheet; $('rm-go').onclick = async () => { if (await window.Cloud.removeMember(l, id)) { closeSheet(); renderMembros(); toast(`${esc(nm)} saiu da lista.`) } } });
+}
+/* quem já usava: conta como feito o que já fez */
+(() => { try { if (!D || !isOnb()) return; D.missions = D.missions || {}; const m = D.missions, t = Date.now();
+  if (D.lists.length || (D.history || []).length) m.lista = m.lista || t;
+  if (D.lists.some(l => l.items.length) || (D.history || []).length) m.item = m.item || t;
+  if ((D.history || []).length) { m.carrinho = m.carrinho || t; m.fechar = m.fechar || t }
+  if ((D.home || []).length) m.guardar = m.guardar || t;
+  if (D.lists.some(l => l.cloud && peopleOf(l).length > 1)) m.convite = m.convite || t;
+  save() } catch (e) { } })();
