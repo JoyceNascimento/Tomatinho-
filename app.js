@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.5';
+const APP_VERSION = '8.0';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -1380,3 +1380,286 @@ function inviteMode() {
 load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); if (isOnb()) splash(); else { const sp = $('splash'); if (sp) sp.remove() } const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
 if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
+
+/* ================================================================
+   v8: telas conforme o Figma v16 (Início, Lista, Suas listas, Em casa, Perfil e folhas)
+   As funções abaixo substituem as versões anteriores com o mesmo nome.
+   ================================================================ */
+const I8P = {
+  back: '<path d="M15 5l-7 7 7 7"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  addp: '<circle cx="9" cy="8" r="4"/><path d="M2 21c.6-3.8 3.4-6 7-6s6.4 2.2 7 6M19 8v6M16 11h6"/>',
+  right: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M5 9l7 7 7-7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>', send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  cup: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 11h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/>',
+  out: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 16l4-4-4-4M20 12H9"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  repeat: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+  pen: '<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/>', cols: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  warn: '<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>', cam: '<path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', vol: '<path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 0 1 0 8"/>', phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  minus: '<path d="M5 12h14"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'
+};
+const i8 = (k, s = 22) => `<svg class="i8" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${I8P[k]}</svg>`;
+const cb8 = (id, k, label) => `<button class="cb8" id="${id}" aria-label="${label}">${i8(k)}</button>`;
+const itemLine8 = t => { const q = t.qty > 1 ? t.qty + ' ' + (t.unit ? esc(t.unit) : 'un.') : '1 ' + (t.unit ? esc(t.unit) : 'un.'); return q + (t.price ? ' · ' + money(+t.price) : '') + (t.on && t.by ? ' · ' + esc(t.by) + ' pegou' : '') };
+function peopleTxt(l) { const p = peopleOf(l); if (!l.cloud) return ''; if (p.length <= 1) return 'só você'; if (p.length === 2) return 'você e ' + esc(p.find(n => n !== D.settings.name) || p[1]); return p.length + ' pessoas' }
+function listCard(l, hot) {
+  const act = l.items.filter(i => !i.later), n = act.length, d = act.filter(i => i.on).length, pct = n ? Math.round(d / n * 100) : 0, pp = peopleTxt(l);
+  return `<div class="c8 lc8" data-l="${l.id}" role="button" tabindex="0"><div class="lc8h"><div class="tx8"><div class="t8">${esc(l.name)}</div><div class="s8">${n ? `${d} de ${n} no carrinho` : 'Lista vazia'}${pp ? ' · ' + pp : ''}</div></div><span class="pct8 ${hot ? 'hot' : ''}">${pct}%</span></div><div class="bar8"><i style="width:${pct}%"></i></div></div>`;
+}
+function wireListCards(root) {
+  root.querySelectorAll('[data-l]').forEach(c => { c.onclick = () => { if (c._lp) { c._lp = false; return } D.active = c.dataset.l; save(); curAisle = null; SFX.plink(); go('lista') }; longPress(c, () => listMenu(c.dataset.l)); c.onkeydown = e => { if (e.key === 'Enter') c.click() } });
+}
+function hello() { const nm = D.settings.name, hr = new Date().getHours(); return (hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite') + (nm ? ', ' + esc(nm) : '') + '!' }
+
+/* ---------- INÍCIO (2.01, 1.08) ---------- */
+function renderInicio() {
+  fabNew('s-inicio'); setAv();
+  $('i-hi').innerHTML = hello();
+  let h = '';
+  const soon = (D.home || []).filter(x => daysLeft(x) >= 0 && daysLeft(x) <= 1);
+  if (soon.length) { const today = soon.some(x => daysLeft(x) === 0); h += `<button class="alert8" id="i-due"><img src="img/tomatinho.png" alt=""><div><b>${soon.length} ${plural(soon.length, 'item vence', 'itens vencem')} ${today ? 'hoje' : 'amanhã'}</b><span>Confira na aba Em casa.</span></div></button>` }
+  if (!D.lists.length) {
+    h += `<div class="empty8"><img src="img/sonolento.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Me acorde criando a primeira: cole ou digite.</div><button class="btn3" id="i-new">${i8('plus', 20)} Criar lista</button></div>`;
+    $('i-body').innerHTML = h; $('i-new').onclick = createListSheet;
+  } else {
+    const ls = D.lists.slice().sort((a, b) => (b.id === D.active) - (a.id === D.active)).slice(0, 3);
+    h += `<div class="sh8"><span>Suas listas</span><button class="lk8" id="i-all">Todas as listas</button></div>${ls.map(l => listCard(l, l.id === D.active)).join('')}<div id="remindslot"></div>`;
+    $('i-body').innerHTML = h; $('i-all').onclick = () => { SFX.whoosh(); go('listas') }; wireListCards($('i-body'));
+    delete $('remindslot').dataset.k; renderReminder();
+  }
+  if ($('i-due')) $('i-due').onclick = () => { SFX.whoosh(); go('casa') };
+}
+
+/* ---------- LISTA POR SEÇÃO (2.03, 2.11) ---------- */
+function updListaHead() { }
+function renderLista(focusId) {
+  if (!L()) { go('listas'); return }
+  const l = L(); renderPeople();
+  const act = l.items.filter(i => !i.later), n = act.length, d = act.filter(i => i.on).length, as = aislesOf(l), sp = spentOf(l); OPEN[l.id] = OPEN[l.id] || {};
+  const op = OPEN[l.id], firstOpen = as.find(a => !itemsOf(l, a).every(i => i.on));
+  if (focusId) { const t = l.items.find(i => i.id === focusId); if (t) op[t.aisle] = true } else if (curAisle) { op[curAisle] = true; curAisle = null }
+  let h = `<div class="tt8">${esc(l.name)}</div><div class="st8">${n ? `${d} de ${n} itens no carrinho` : 'Nenhum item ainda'}</div>`;
+  if (!n) {
+    h += `<div class="empty8"><img src="img/animado.png" alt=""><div class="et8">Sua lista está vazia</div><div class="es8">Adicione por foto ou texto.</div><button class="btn3" id="l-add0">${i8('plus', 20)} Adicionar item</button></div><div id="laterslot"></div>`;
+  } else {
+    const g = hasGoal(l), pc = g ? Math.min(100, sp / l.goal * 100) : (d / n * 100);
+    h += `<button class="c8 sum8" id="l-goal"><div><div class="sv8">${money(sp)}</div><div class="s8">no carrinho · ${g ? 'meta: ' + money(l.goal) : 'definir meta'}</div></div><div class="mini8 ${g && sp > l.goal ? 'over' : g && sp >= l.goal * .8 ? 'warn' : ''}"><i style="width:${pc}%"></i></div></button><div id="laterslot"></div>`;
+    h += as.map(a => {
+      const it = itemsOf(l, a), dn = it.filter(i => i.on).length, open = op[a] !== undefined ? op[a] : a === firstOpen;
+      return `<section class="c8 sec8 ${open ? 'open' : ''}" data-a="${esc(a)}"><header role="button" tabindex="0" aria-expanded="${open}">${aisleIco(a)}<div class="tx8"><div class="t8">${esc(a)}</div><div class="s8">${dn === it.length ? 'Tudo no carrinho' : `${dn} de ${it.length} no carrinho`}</div></div><span class="cv8">${i8(open ? 'down' : 'right', 20)}</span></header>
+      ${open ? `<div class="its8">${it.map(t => `<div class="it8 ${t.on ? 'on' : ''}" data-id="${t.id}"><button class="ck8" role="checkbox" aria-checked="${!!t.on}" aria-label="Marcar ${esc(t.name)}">${t.on ? i8('check', 16) : ''}</button><div class="tx8"><div class="t8">${esc(t.name)}</div><div class="s8">${itemLine8(t)}</div></div><button class="mo8" aria-label="Opções de ${esc(t.name)}">${i8('more', 20)}</button></div>`).join('')}</div>` : ''}</section>`;
+    }).join('');
+  }
+  $('l-body').innerHTML = h; renderLater();
+  const anyOn = act.some(i => i.on), all = n && d === n;
+  $('finishrow').innerHTML = anyOn ? `<button class="btn3 ${all ? 'green' : 'white'}" id="finish">${all ? 'Fechar compra' : 'Fechar compra agora'}</button>` : '';
+  if (anyOn) $('finish').onclick = closePurchase;
+  let fab = $('l-fab'); if (!fab) { fab = document.createElement('button'); fab.id = 'l-fab'; fab.className = 'fabn'; fab.setAttribute('aria-label', 'Adicionar item'); fab.innerHTML = i8('plus', 26); $('s-lista').appendChild(fab); fab.onclick = () => { SFX.tap(); addItemSheet() } }
+  fab.hidden = !n; fab.classList.toggle('up', anyOn);
+  if ($('l-add0')) $('l-add0').onclick = () => { SFX.tap(); addItemSheet() };
+  if ($('l-goal')) $('l-goal').onclick = goalSheet;
+  $('l-body').querySelectorAll('.sec8>header').forEach(hd => { const a = hd.parentElement.dataset.a; const tg = () => { op[a] = !hd.parentElement.classList.contains('open'); SFX.tick(); buzz(4); renderLista() }; hd.onclick = tg; hd.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg() } } });
+  $('l-body').querySelectorAll('.it8').forEach(el => {
+    const id = el.dataset.id; el.querySelector('.ck8').onclick = () => toggleItem(id);
+    el.querySelector('.tx8').onclick = () => { if (el._lp) { el._lp = false; return } toggleItem(id) };
+    longPress(el, () => itemMenu(id)); el.querySelector('.mo8').onclick = e => { e.stopPropagation(); itemMenu(id) };
+  });
+  if (focusId) setTimeout(() => { const el = document.querySelector(`.it8[data-id="${focusId}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); restart(el, 'shake') } }, 120);
+}
+function toggleItem(id) {
+  const l = L(), t = l.items.find(i => i.id === id); if (!t) return; t.on = !t.on; save();
+  if (t.on) { combo++; D.coins++; SFX.pencil(t.name.length); buzz(12); checkGoal() } else { combo = 0; SFX.eraser(); buzz(5) }
+  renderLista();
+  if (t.on && itemsOf(l, t.aisle).every(x => x.on)) setTimeout(() => aisleDone(t.aisle), 650);
+}
+function aisleDone(a) {
+  const l = L(); if (!itemsOf(l, a).every(x => x.on)) return;
+  SFX.ripen(); buzz([20, 40, 20]); D.coins += 10; save(); combo = 0;
+  const as = aislesOf(l), allDone = as.every(x => itemsOf(l, x).every(i => i.on)), op = OPEN[l.id] = OPEN[l.id] || {}; op[a] = false;
+  const nx = as.find(x => !itemsOf(l, x).every(i => i.on)); if (nx) op[nx] = true;
+  if (cur === 'lista') renderLista();
+  if (allDone) { SFX.fanfare(); toast('Tudo no carrinho! Hora de fechar a compra.') } else toast(`${esc(a)} completo!`);
+}
+function addItemSheet() { curAisle = null; editSheet(null) }
+
+/* ---------- SUAS LISTAS (2.06, 2.08, 2.12) ---------- */
+let lsTab = 'ativas';
+function renderListas() {
+  fabNew('s-listas'); const hs = (D.history || []).slice().reverse();
+  let h = `<div class="seg seg8"><button data-lt="ativas" class="${lsTab === 'ativas' ? 'on' : ''}">Ativas · ${D.lists.length}</button><button data-lt="feitas" class="${lsTab === 'feitas' ? 'on' : ''}">Concluídas · ${hs.length}</button></div>`;
+  if (lsTab === 'ativas') {
+    h += D.lists.length ? D.lists.map(l => listCard(l, l.id === D.active)).join('') : `<div class="empty8"><img src="img/curioso.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Crie a primeira do jeito que você já faz.</div><button class="btn3" id="newlistbtn">${i8('plus', 20)} Criar lista</button></div>`;
+  } else {
+    h += hs.length ? hs.map(x => `<div class="c8 hc8"><div class="t8">${esc(x.list || 'Compra')}</div><div class="s8">${fmtDay(x.date)} · ${(x.items || []).length} ${plural((x.items || []).length, 'item', 'itens')} · ${money(x.total)}</div><div class="hca8"><button class="lk8b" data-again="${x.id}">${i8('repeat', 18)} Usar de novo</button><button class="lk8b" data-res="${x.id}">Abrir resumo</button></div></div>`).join('')
+      : `<div class="empty8"><img src="img/sonolento.png" alt=""><div class="et8">Nenhuma compra concluída</div><div class="es8">Conclua uma lista e ela aparece aqui.</div></div>`;
+  }
+  $('lbody').innerHTML = h;
+  document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { lsTab = b.dataset.lt; SFX.tap(); renderListas() });
+  wireListCards($('lbody')); if ($('newlistbtn')) $('newlistbtn').onclick = createListSheet;
+  document.querySelectorAll('[data-again]').forEach(b => b.onclick = () => useAgain(b.dataset.again));
+  document.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { resumoId = b.dataset.res; go('resumo') });
+}
+function useAgain(hid) {
+  const x = D.history.find(h => h.id === hid); if (!x) return;
+  const l = newList(x.list || I18N.t('Nova lista')); (x.items || []).forEach(i => l.items.push({ id: uid(), name: i.name, qty: i.qty || 1, unit: i.unit || '', price: i.price || 0, aisle: i.aisle || guessAisle(i.name), on: false, at: Date.now() }));
+  D.active = l.id; save(); SFX.fanfare(); go('lista'); toast(`Lista “${esc(l.name)}” pronta com ${l.items.length} ${plural(l.items.length, 'item', 'itens')}.`);
+}
+
+/* ---------- RESUMO DA COMPRA (2.10) ---------- */
+let resumoId = null;
+function renderResumo() {
+  const x = D.history.find(h => h.id === resumoId); if (!x) { go('listas'); return }
+  const its = x.items || [], g = +x.goal > 0, by = {};
+  its.forEach(i => { const a = i.aisle || 'Outros'; by[a] = by[a] || { n: 0, v: 0 }; by[a].n++; by[a].v += +i.price || 0 });
+  const secs = Object.entries(by).sort((a, b) => b[1].v - a[1].v), max = Math.max(1, ...secs.map(s => s[1].v));
+  $('rbody').innerHTML = `<div class="tt8">${esc(x.list || 'Compra')}</div><div class="st8"><span class="ok8">${i8('check', 14)} Concluída</span> ${fmtDay(x.date)} · ${its.length} ${plural(its.length, 'item', 'itens')}</div>
+   <div class="c8 tot8"><div class="rw8"><span class="s8">Total pago</span>${g ? `<span class="s8">meta ${money(x.goal)}</span>` : ''}</div><div class="big8">${money(x.total)}</div>${g ? `<div class="bar8"><i style="width:${Math.min(100, x.total / x.goal * 100)}%"></i></div><div class="s8 ${x.total <= x.goal ? 'okt8' : 'bad8'}">${x.total <= x.goal ? i8('check', 14) + ' ' + money(x.goal - x.total) + ' abaixo da meta' : money(x.total - x.goal) + ' acima da meta'}</div>` : ''}</div>
+   ${secs.length ? `<div class="lab8">Por seção</div><div class="c8">${secs.map(([a, s]) => `<div class="rs8">${aisleIco(a)}<div class="tx8"><div class="rw8"><span class="t8">${esc(a)} <small>· ${s.n} ${plural(s.n, 'item', 'itens')}</small></span><b>${s.v ? money(s.v) : ''}</b></div><div class="bar8 thin"><i style="width:${s.v / max * 100}%"></i></div></div></div>`).join('')}</div>` : ''}
+   <button class="btn3" id="r-again">${i8('repeat', 20)} Usar de novo</button>`;
+  $('r-again').onclick = () => useAgain(x.id);
+}
+
+/* ---------- EM CASA (6.04) ---------- */
+function renderCasa() {
+  const all = (D.home || []).slice().sort((x, y) => x.exp - y.exp), list = all.filter(h => casaFilter === 'todos' || h.place === casaFilter || (casaFilter === 'armario' && h.place === 'fruteira'));
+  let fab = $('ca-fab'); if (!fab) { fab = document.createElement('button'); fab.id = 'ca-fab'; fab.className = 'fab'; fab.setAttribute('aria-label', 'Fotografar validade'); fab.innerHTML = i8('cam', 26); $('s-casa').appendChild(fab) } fab.onclick = validityPhoto;
+  if (!all.length) { $('cbody').innerHTML = `<div class="empty8"><img src="img/em-casa.png" alt=""><div class="et8">Nada guardado ainda</div><div class="es8">Conclua uma compra e eu guardo os itens aqui.</div><button class="btn3" id="ca-add">${i8('cam', 20)} Fotografar validade</button><button class="btn3 ghost" id="ca-hand">Anotar à mão</button></div>`; $('ca-add').onclick = validityPhoto; $('ca-hand').onclick = () => homeItemSheet(null); return }
+  const due = x => { const d = daysLeft(x); if (d < 0) return ['Venceu', 'bad']; if (d === 0) return ['Hoje', 'bad']; if (d === 1) return ['Amanhã', 'bad']; if (d <= 3) return ['Em ' + d + ' dias', 'warn']; return ['Em ' + d + ' dias', x.place === 'congelador' ? 'ice' : 'ok'] };
+  const row = x => { const [t, k] = due(x); return `<button class="hr8" data-hi="${x.id}"><div class="tx8"><div class="t8">${esc(x.name)}</div><div class="s8">${PLACES[x.place] || ''}${x.qty > 1 ? ' · ' + x.qty + ' un.' : ''}</div></div><span class="du8 ${k}">${t}</span></button>` };
+  const soon = list.filter(x => daysLeft(x) <= 3), ok = list.filter(x => daysLeft(x) > 3);
+  let h = `<div class="chips8">${[['todos', 'Todos'], ['geladeira', 'Geladeira'], ['congelador', 'Congelador'], ['armario', 'Armário']].map(([k, t]) => `<button class="ch8 ${casaFilter === k ? 'on' : ''}" data-cf="${k}">${casaFilter === k ? i8('check', 14) : ''}${t}</button>`).join('')}</div>`;
+  if (soon.length) h += `<div class="lab8">Perto de vencer</div><div class="c8">${soon.map(row).join('')}</div>`;
+  if (ok.length) h += `<div class="lab8">No prazo</div><div class="c8">${ok.map(row).join('')}</div>`;
+  if (!list.length) h += `<div class="es8" style="margin:24px 4px">Nada guardado aqui.</div>`;
+  $('cbody').innerHTML = h;
+  document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { casaFilter = b.dataset.cf; SFX.tap(); renderCasa() });
+  document.querySelectorAll('[data-hi]').forEach(b => b.onclick = () => homeItemSheet(D.home.find(x => x.id === b.dataset.hi)));
+}
+
+/* ---------- PERFIL (7.01) ---------- */
+function renderPerfil() {
+  const s = D.settings, signed = !!(window.Cloud && window.Cloud.signedIn && window.Cloud.signedIn()), mail = signed ? window.Cloud.email() : '';
+  const seg = (attr, c, opts) => `<div class="seg seg8 sm">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${c === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const rw = (id, ic, t, tail = i8('right', 20), cls = '') => `<button class="pr8 ${cls}" id="${id}">${i8(ic)}<span class="t8">${t}</span>${tail}</button>`;
+  $('pfbody').innerHTML = `<button class="ph8" id="pf-me"><span class="av8 lg">${esc((s.name || 'T')[0].toUpperCase())}</span><span class="tx8"><span class="pn8">${esc(s.name || 'Seu nome')}${D.supporter ? `<span class="sup8">${i8('cup', 14)} Apoia o app</span>` : ''}</span><span class="s8">${signed ? esc(mail) + ' · Conta salva' : 'Toque para mudar seu nome'}</span></span></button>
+   <div class="lab8">Preferências</div><div class="c8">
+     <div class="pr8">${i8('globe')}<span class="t8">Idioma</span>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
+     <div class="pr8">${i8('moon')}<span class="t8">Tema</span>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div>
+     ${rw('pf-sons', 'eye', 'Sons e acessibilidade')}
+     <button class="pr8" id="t-rem" role="switch" aria-checked="${s.remind !== false}">${i8('bell')}<span class="t8">Lembretes de validade</span><span class="sw ${s.remind !== false ? 'on' : ''}"></span></button></div>
+   <div class="lab8">Apoie o Tomatinho</div><div class="c8">${rw('share-app', 'send', 'Indicar o Tomatinho')}${rw('rate-btn', 'star', 'Avaliar na Play Store')}${rw('cafe-btn', 'cup', 'Apoiar com um café')}</div>
+   <div class="lab8">Conta</div><div class="c8">${signed ? rw('pf-out', 'out', 'Sair da conta', '') : rw('pf-in', 'shield', 'Salvar minhas listas na conta')}${rw('reset', 'trash', 'Excluir conta', '', 'dang')}</div>
+   <div class="foot8"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos</a> · Versão ${APP_VERSION}</div>`;
+  $('pf-me').onclick = nameSheet;
+  document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
+  document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
+  $('pf-sons').onclick = () => { SFX.whoosh(); go('sons') };
+  $('t-rem').onclick = () => { D.settings.remind = D.settings.remind === false; save(); try { Notif.sync() } catch (e) { } SFX.plink(); renderPerfil() };
+  $('share-app').onclick = async () => { const url = 'https://play.google.com/store/apps/details?id=app.tomatinho.lista', text = 'Uso o Tomatinho para organizar a lista de compras. Experimente:'; SFX.tap(); try { if (navigator.share) await navigator.share({ title: 'Tomatinho', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiado.') } } catch (x) { } };
+  $('rate-btn').onclick = rateApp; $('cafe-btn').onclick = () => { SFX.tap(); coffeeSheet() }; $('reset').onclick = deleteAccountSheet;
+  if ($('pf-out')) $('pf-out').onclick = signOutDialog; if ($('pf-in')) $('pf-in').onclick = () => window.Cloud && window.Cloud.login();
+}
+function nameSheet() {
+  openSheet(`<div class="grab"></div><div class="sht8"><div class="t8 big">Como posso te chamar?</div>${cb8('ns-x', 'x', 'Fechar')}</div><input class="field" id="ns-n" value="${esc(D.settings.name || '')}" placeholder="Seu nome" autocomplete="given-name"><button class="btn3" id="ns-ok">Salvar</button>`);
+  $('ns-x').onclick = closeSheet; setTimeout(() => $('ns-n').focus(), 300);
+  $('ns-ok').onclick = () => { D.settings.name = $('ns-n').value.trim(); save(); setAv(); closeSheet(); renderPerfil() };
+}
+function signOutDialog() {
+  openSheet(`<div class="grab"></div><div class="t8 big" style="text-align:center">Sair da conta?</div><div class="es8" style="text-align:center">Suas listas ficam salvas na conta. Para ver de novo, é só entrar com o mesmo e-mail.</div><button class="btn3" id="so-y">Sair</button><button class="btn3 white" id="so-n">Cancelar</button>`);
+  $('so-n').onclick = closeSheet;
+  $('so-y').onclick = async () => { try { await window.Cloud.signOut() } catch (e) { } closeSheet(); toast('Você saiu da conta. As listas continuam neste aparelho.'); renderPerfil() };
+}
+
+/* ---------- SONS E ACESSIBILIDADE (7.07) ---------- */
+function renderSons() {
+  const s = D.settings, sw = (id, ic, on, t) => `<button class="pr8" id="${id}" role="switch" aria-checked="${!!on}">${i8(ic)}<span class="t8">${t}</span><span class="sw ${on ? 'on' : ''}"></span></button>`;
+  $('sbody').innerHTML = `<div class="tt8">Sons e acessibilidade</div><div class="lab8">Sons e vibração</div><div class="c8">${sw('t-snd', 'vol', s.sound, 'Sons')}${sw('t-vib', 'phone', s.vibrate, 'Vibração')}</div>
+   <div class="lab8">Visão</div><div class="c8">${sw('t-cb', 'eye', s.cb, 'Cores para daltonismo')}${sw('t-hc', 'eye', s.hc, 'Alto contraste')}</div>
+   <div class="es8" style="margin:12px 4px">Cores para daltonismo troca vermelho e verde por azul e laranja. Alto contraste deixa textos e bordas mais fortes, para quem precisa de mais definição. O tamanho do texto segue o do seu celular.</div>`;
+  $('t-snd').onclick = () => { s.sound = !s.sound; save(); if (s.sound) { ac(); SFX.plink() } renderSons() };
+  $('t-vib').onclick = () => { s.vibrate = !s.vibrate; save(); buzz(20); renderSons() };
+  $('t-cb').onclick = () => { s.cb = !s.cb; save(); applyTheme(); SFX.plink(); renderSons() };
+  $('t-hc').onclick = () => { s.hc = !s.hc; save(); applyTheme(); SFX.plink(); renderSons() };
+}
+
+/* ---------- FOLHAS: criar lista (2.02, 2.02b), opções do item (3.04b), editar item (3.03), lista (2.04) ---------- */
+const HOW8 = [['zero', 'pen', 'Digitar os itens', 'O jeito mais rápido'], ['photo', 'cam', 'Fotografar a lista', 'Eu leio o caderno ou o papel'], ['paste', 'copy', 'Colar uma lista', 'Das notas ou do WhatsApp']];
+let howSel = 'zero';
+function createListSheet(keepName) {
+  const nm = typeof keepName === 'string' ? keepName : '', h = HOW8.find(x => x[0] === howSel);
+  openSheet(`<div class="grab"></div><div class="sht8"><div><div class="t8 big">Criar lista</div><div class="s8">Dê um nome e escolha como começar.</div></div>${cb8('cl-x', 'x', 'Fechar')}</div>
+   <div><div class="flab8">Nome da lista</div><input class="field" id="cl-name" placeholder="Ex.: Compras do mês" autocomplete="off" value="${esc(nm)}"></div>
+   <div><div class="flab8">Como quer adicionar os itens?</div><button class="field sel8" id="cl-how">${h[2]}${i8('down', 20)}</button></div>
+   <button class="btn3" id="cl-go">Criar lista</button>`);
+  $('cl-x').onclick = closeSheet; if (!nm) setTimeout(() => $('cl-name').focus(), 350);
+  $('cl-how').onclick = () => howSheet($('cl-name').value);
+  $('cl-go').onclick = () => {
+    const name = $('cl-name').value.trim() || I18N.t('Nova lista');
+    if (howSel === 'photo') { photoFlow(name); return }
+    if (howSel === 'paste') { pasteSheet(name); return }
+    const l = newList(name); D.active = l.id; save(); closeSheet(); SFX.add(); go('lista'); toast(`Lista “${esc(l.name)}” criada.`); setTimeout(addItemSheet, 450);
+  };
+}
+function howSheet(nm) {
+  openSheet(`<div class="grab"></div><div class="t8 big">Como quer adicionar?</div><div class="c8">${HOW8.map(([k, ic, t, s]) => `<button class="op8 ${howSel === k ? 'on' : ''}" data-how="${k}"><span class="oi8">${i8(ic, 20)}</span><span class="tx8"><span class="t8">${t}</span><span class="s8">${s}</span></span>${howSel === k ? i8('check', 20) : ''}</button>`).join('')}</div>`);
+  document.querySelectorAll('[data-how]').forEach(b => b.onclick = () => { howSel = b.dataset.how; SFX.plink(); createListSheet(nm) });
+}
+function itemMenu(id) {
+  const t = L().items.find(i => i.id === id); if (!t) return;
+  openSheet(`<div class="grab"></div><div><div class="t8 big">${esc(t.name)}</div><div class="s8">${itemLine8(t)} · ${esc(t.aisle)}</div></div>
+   <div class="c8">${[['m-ed', 'pen', 'Editar item', 'Nome, quantidade, preço e seção'], ['m-cmp', 'cols', 'Comparar', 'Fotografe e veja qual levar'], ['m-miss', 'warn', 'Não achei no mercado', 'Fica para a próxima compra']].map(([i, ic, a, b]) => `<button class="op8" id="${i}"><span class="oi8">${i8(ic, 20)}</span><span class="tx8"><span class="t8">${a}</span><span class="s8">${b}</span></span></button>`).join('')}</div>
+   <div class="c8"><button class="op8 dang" id="m-del"><span class="oi8">${i8('trash', 20)}</span><span class="tx8"><span class="t8">Remover da lista</span></span></button></div>`);
+  $('m-miss').onclick = () => missingSheet(id); $('m-ed').onclick = () => editSheet(id); $('m-cmp').onclick = () => { closeSheet(); startCompare(t) }; $('m-del').onclick = () => delConfirm(id);
+}
+const UNITS8 = ['un.', 'kg', 'g', 'L', 'ml'];
+function editSheet(id) {
+  const l = L() || ensureList(), isNew = !id, t = isNew ? { name: '', qty: 1, unit: '', price: 0, aisle: curAisle || 'Outros' } : l.items.find(i => i.id === id);
+  let qty = t.qty || 1, dest = t.aisle, unit = UNITS8.includes(t.unit) ? t.unit : 'un.', touched = !isNew;
+  openSheet(`<div class="grab"></div><div class="sht8"><div class="t8 big">${isNew ? 'Adicionar item' : 'Editar item'}</div>${cb8('e-x', 'x', 'Fechar')}</div>
+   <div><div class="flab8">Nome</div><input class="field" id="e-n" value="${esc(t.name)}" placeholder="Ex.: Requeijão" autocomplete="off"></div>
+   <div><div class="flab8">Quantidade</div><div class="stp8"><button class="cb8 sm" id="e-m" aria-label="Menos">${i8('minus', 18)}</button><b id="e-q">${qty}</b><button class="cb8 sm" id="e-p" aria-label="Mais">${i8('plus', 18)}</button></div></div>
+   <div><div class="flab8">Medida</div><div class="seg seg8 full" id="e-u">${UNITS8.map(u => `<button data-u="${u}" class="${u === unit ? 'on' : ''}">${u}</button>`).join('')}</div></div>
+   <div><div class="flab8">Preço total</div><input class="field" id="e-pr" data-money inputmode="numeric" value="${t.price ? moneyMask(Math.round(t.price * 100)) : ''}" placeholder="R$ 0,00"></div>
+   <div><div class="flab8">Seção</div><select class="field sel" id="e-c">${AISLES.map(x => `<option value="${x}"${x === dest ? ' selected' : ''}>${I18N.t(x)}</option>`).join('')}</select></div>
+   <button class="btn3" id="e-s">${isNew ? 'Adicionar à lista' : 'Salvar item'}</button>${isNew ? '' : '<button class="lkr8" id="e-del">Remover item</button>'}`);
+  $('e-x').onclick = closeSheet; if (isNew) setTimeout(() => $('e-n').focus(), 350);
+  document.querySelectorAll('#e-u [data-u]').forEach(b => b.onclick = () => { unit = b.dataset.u; document.querySelectorAll('#e-u [data-u]').forEach(x => x.classList.toggle('on', x === b)); SFX.tap() });
+  $('e-c').onchange = e => { dest = e.target.value; touched = true; SFX.plink() };
+  const bump = () => { $('e-q').textContent = qty; restart($('e-q'), 'bounce'); SFX.tick(); buzz(5) };
+  $('e-m').onclick = () => { qty = Math.max(1, qty - 1); bump() }; $('e-p').onclick = () => { qty++; bump() };
+  $('e-n').oninput = () => { if (!touched) { const g = guessAisle($('e-n').value); if (g !== 'Outros') { dest = g; $('e-c').value = g } } };
+  if ($('e-del')) $('e-del').onclick = () => delConfirm(id);
+  $('e-s').onclick = () => {
+    const name = $('e-n').value.trim(); if (!name) { restart($('e-n'), 'shake'); return }
+    const price = num($('e-pr').value || '0') || 0, u = unit === 'un.' ? '' : unit;
+    if (isNew) { const it = addItem(name, qty, dest, price); if (it) { it.unit = u; it.qty = qty; it.price = price } toast(`${esc(name)} adicionado em ${esc(dest)}.`) }
+    else { Object.assign(t, { name, qty, unit: u, price, aisle: dest }); SFX.stamp(); toast('Item atualizado.') }
+    save(); closeSheet(); buzz(10); if (cur === 'lista') renderLista(); else rerender();
+  };
+}
+
+/* ---------- navegação com as telas novas ---------- */
+['resumo', 'sons'].forEach(k => { if (!SCR.includes(k)) SCR.push(k) }); TABOF.resumo = 'listas'; TABOF.sons = 'perfil';
+function go(s, arg) {
+  if (s === 'pe' || s === 'cor') s = 'lista';
+  SCR.forEach(k => { const e = $('s-' + k); if (e) e.classList.toggle('off', k !== s) }); cur = s;
+  const t = TABOF[s]; $('tabs').classList.toggle('hide', !t);
+  if (t) { prevTab = s; document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') }) }
+  ({ inicio: renderInicio, lista: () => renderLista(arg), listas: renderListas, membros: renderMembros, casa: renderCasa, guardei: () => renderGuardei(arg), insights: renderInsights, perfil: renderPerfil, busca: openSearch, oi: renderOi, como: renderComo, cmp1: renderCmp1, cmp2: renderCmp2, cmp3: runCmp3, fim: () => finale(arg), resumo: renderResumo, sons: renderSons }[s] || (() => { }))();
+}
+function rerender() { const f = { inicio: renderInicio, lista: () => renderLista(), listas: renderListas, membros: renderMembros, casa: renderCasa, insights: renderInsights, perfil: renderPerfil, sons: renderSons }[cur]; if (f) f() }
+function renderPeople() {
+  const l = L(), p = peopleOf(l), el = $('people'); if (!el) return;
+  el.innerHTML = cb8('pplbtn', 'addp', p.length > 1 ? 'Pessoas na lista' : 'Convidar');
+  $('pplbtn').onclick = p.length > 1 ? () => { SFX.tap(); go('membros') } : invite;
+}
+$('r-back').onclick = () => { SFX.whoosh(); go('listas') };
+$('so-back').onclick = () => { SFX.whoosh(); go('perfil') };
+$('ls-search').onclick = () => { SFX.tap(); if (L()) go('busca'); else toast('Crie uma lista primeiro.') };
+(function () { const at = applyTheme; applyTheme = function () { at(); document.documentElement.dataset.hc = D && D.settings.hc ? '1' : '0' } })();
+applyTheme();

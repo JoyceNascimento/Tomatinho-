@@ -28,25 +28,25 @@
   <!-- INÍCIO -->
   <section class="screen nav" id="s-inicio">
     <div class="top">
-      <button class="pillbtn" id="i-list" aria-label="Trocar de lista"></button>
-      <div class="pts" id="i-pts" title="Tomatinhos"></div>
-      <button class="avbtn" id="i-me" aria-label="Perfil e ajustes"></button>
+      <button class="pillbtn" id="i-list" hidden></button><div class="pts" id="i-pts" hidden></div>
+      <div class="g8" id="i-hi"></div>
+      <button class="avbtn av8" id="i-me" aria-label="Perfil e ajustes"></button>
     </div>
     <div class="scroll pad" id="i-body"></div>
   </section>
 
   <!-- LISTA POR CORREDOR -->
   <section class="screen nav" id="s-lista">
-    <div class="top">
-      <button class="circ" id="l-back" aria-label="Minhas listas"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="ttl" id="l-name"></div>
+    <div class="top top8">
+      <button class="cb8" id="l-back" aria-label="Minhas listas"><svg class="i8" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ttl" id="l-name" hidden></div><div style="flex:1"></div>
+      <button class="cb8" id="search" aria-label="Buscar item"><svg class="i8" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
       <div id="people"></div>
-      <button class="circ" id="search" aria-label="Buscar item"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     </div>
     <div class="scroll pad" id="l-body"></div>
     <div class="dock">
       <div id="finishrow"></div>
-      <form class="addbar" id="quickadd" autocomplete="off">
+      <form class="addbar" id="quickadd" autocomplete="off" hidden>
         <input class="field" id="qa" placeholder="Adicionar item, ex.: 2 leite" aria-label="Adicionar item" enterkeyhint="done">
         <button class="addgo" aria-label="Adicionar"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       </form>
@@ -55,7 +55,7 @@
 
   <!-- MINHAS LISTAS -->
   <section class="screen nav" id="s-listas">
-    <div class="top"><div class="ttl big">Minhas listas</div><button class="avbtn" id="ls-me" aria-label="Perfil e ajustes"></button></div>
+    <div class="top top8"><div class="tt8" style="flex:1">Suas listas</div><button class="avbtn" id="ls-me" hidden></button><button class="cb8" id="ls-search" aria-label="Buscar"><svg class="i8" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
     <div class="scroll pad" id="lbody"></div>
   </section>
 
@@ -67,7 +67,7 @@
 
   <!-- EM CASA -->
   <section class="screen nav off" id="s-casa">
-    <div class="top"><div class="ttl big">Em casa</div><button class="avbtn" aria-label="Perfil e ajustes"></button></div>
+    <div class="top top8"><div class="tt8" style="flex:1">Em casa</div></div>
     <div class="scroll pad" id="cbody"></div>
   </section>
   <section class="screen off" id="s-guardei">
@@ -82,8 +82,17 @@
   </section>
 
   <!-- PERFIL E AJUSTES -->
+  <section class="screen nav off" id="s-resumo">
+    <div class="top top8"><button class="cb8" id="r-back" aria-label="Voltar"><svg class="i8" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    <div class="scroll pad" id="rbody"></div>
+  </section>
+  <section class="screen nav off" id="s-sons">
+    <div class="top top8"><button class="cb8" id="so-back" aria-label="Voltar"><svg class="i8" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    <div class="scroll pad" id="sbody"></div>
+  </section>
+
   <section class="screen nav" id="s-perfil">
-    <div class="top"><button class="circ" id="pf-back" aria-label="Voltar" hidden><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ttl">Perfil e ajustes</div><div style="width:44px"></div></div>
+    <div class="top"><button class="circ" id="pf-back" aria-label="Voltar" hidden><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="scroll pad" id="pfbody"></div>
   </section>
 

@@ -289,6 +289,7 @@ window.Cloud = {
   email() { return real() ? user.email : '' },
   login() { loginSheet() },
   signedIn() { return real() },
+  async signOut() { try { await sb.auth.signOut() } catch (e) { } },
   // sessão para a IA: usa a conta com e-mail, se houver; senão cria uma sessão anônima, sem pedir nada à pessoa
   async iaToken() {
     if (!(await ensureSession())) return null;
