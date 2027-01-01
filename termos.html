@@ -72,7 +72,21 @@
 
   <h2>Mudanças</h2>
   <p>Se estes termos mudarem, esta página e a data no topo serão atualizadas. Mudanças importantes serão avisadas no app.</p>
-  <div class="foot"><img src="img/m/feliz.png" alt=""><div><p class="mut" style="margin:0">© 2027 Tomatinho. Todos os direitos reservados.<br>O nome Tomatinho, o mascote e as ilustrações são de uso exclusivo do app.</p><p class="mut" style="margin:4px 0 0"><a href="./">← Voltar ao Tomatinho</a></p></div></div>
+  <div class="foot"><img src="img/m/feliz.png" alt=""><div><p class="mut" style="margin:0">© 2027 Tomatinho. Todos os direitos reservados.<br>O nome Tomatinho, o mascote e as ilustrações são de uso exclusivo do app.</p><p class="mut" style="margin:4px 0 0"><a href="./" id="voltar">← Voltar ao Tomatinho</a></p></div></div>
 </main>
+<script>
+/* Voltar ao Tomatinho: volta exatamente para a tela onde a pessoa estava */
+(function () {
+  var app = /[?&]app=1/.test(location.search), v = document.getElementById('voltar');
+  if (app) document.querySelectorAll('a[href$=".html"]').forEach(function (a) { a.href = a.getAttribute('href') + '?app=1' });
+  v.onclick = function (e) {
+    e.preventDefault();
+    if (app) { location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=app.tomatinho.lista;end'; return }
+    if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { history.back(); return }
+    try { window.close() } catch (x) { }
+    setTimeout(function () { location.href = './' }, 250);
+  };
+})();
+</script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.3.2';
+const APP_VERSION = '8.4';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -1425,7 +1425,7 @@ async function inviteFill() {
   const who = (d.owner || '').trim().split(/\s+/)[0]; if (who) h.textContent = `${who} te convidou!`;
   p.textContent = `${d.name || 'Lista de compras'} · ${d.items} ${plural(d.items, 'item', 'itens')}`;
 }
-if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.3.2').catch(e => console.warn('lista compartilhada indisponível', e));
+if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.4').catch(e => console.warn('lista compartilhada indisponível', e));
 const NATIVE_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 if (NATIVE_APP && 'serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => { if (!rs.length) return; Promise.all(rs.map(r => r.unregister())).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)).then(() => { if (!sessionStorage.getItem('tm-sw')) { sessionStorage.setItem('tm-sw', '1'); location.reload() } }) }).catch(() => { }) }
 else if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = !navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
@@ -1617,15 +1617,18 @@ function renderPerfil() {
    <div class="lab8">Preferências</div><div class="c8">
      <div class="pr8">${i8('globe')}<span class="t8">Idioma</span>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
      <div class="pr8">${i8('moon')}<span class="t8">Tema</span>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div>
-     ${rw('pf-sons', 'eye', 'Sons e acessibilidade')}
      <button class="pr8" id="t-rem" role="switch" aria-checked="${s.remind !== false}">${i8('bell')}<span class="t8">Lembretes de validade</span><span class="sw ${s.remind !== false ? 'on' : ''}"></span></button></div>
+   <div class="lab8">Acessibilidade</div><div class="c8">${[['t-snd', 'vol', s.sound, 'Sons'], ['t-vib', 'phone', s.vibrate, 'Vibração'], ['t-cb', 'eye', s.cb, 'Cores para daltonismo'], ['t-hc', 'eye', s.hc, 'Alto contraste']].map(([id, ic, on, t]) => `<button class="pr8" id="${id}" role="switch" aria-checked="${!!on}">${i8(ic)}<span class="t8">${t}</span><span class="sw ${on ? 'on' : ''}"></span></button>`).join('')}</div>
    <div class="lab8">Apoie o Tomatinho</div><div class="c8">${rw('share-app', 'send', 'Indicar o Tomatinho')}${rw('rate-btn', 'star', 'Avaliar na Play Store')}${rw('cafe-btn', 'cup', 'Apoiar com um café')}</div>
    <div class="lab8">Conta</div><div class="c8">${signed ? rw('pf-out', 'out', 'Sair da conta', '') : rw('pf-in', 'shield', 'Salvar minhas listas na conta')}${rw('reset', 'trash', 'Excluir conta', '', 'dang')}</div>
    <div class="foot8"><a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener">Termos de uso</a> · Versão ${APP_VERSION}<br>© 2027 Tomatinho. Nome, mascote e ilustrações protegidos por direitos autorais.</div>`;
   $('pf-me').onclick = nameSheet;
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
-  $('pf-sons').onclick = () => { SFX.whoosh(); go('sons') };
+  $('t-snd').onclick = () => { s.sound = !s.sound; save(); if (s.sound) { ac(); SFX.plink() } renderPerfil() };
+  $('t-vib').onclick = () => { s.vibrate = !s.vibrate; save(); buzz(20); renderPerfil() };
+  $('t-cb').onclick = () => { s.cb = !s.cb; save(); applyTheme(); SFX.plink(); renderPerfil() };
+  $('t-hc').onclick = () => { s.hc = !s.hc; save(); applyTheme(); SFX.plink(); renderPerfil() };
   $('t-rem').onclick = () => { D.settings.remind = D.settings.remind === false; save(); try { Notif.sync() } catch (e) { } SFX.plink(); renderPerfil() };
   $('share-app').onclick = async () => { const url = 'https://play.google.com/store/apps/details?id=app.tomatinho.lista', text = 'Uso o Tomatinho para organizar a lista de compras. Experimente:'; SFX.tap(); try { if (navigator.share) await navigator.share({ title: 'Tomatinho', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiado.') } } catch (x) { } };
   $('rate-btn').onclick = rateApp; $('cafe-btn').onclick = () => { SFX.tap(); coffeeSheet() }; $('reset').onclick = deleteAccountSheet;
@@ -1737,5 +1740,5 @@ if (NATIVE_APP) {
   const wopen = window.open.bind(window), P = window.Capacitor && Capacitor.Plugins;
   const ext = url => { if (P && P.Browser) P.Browser.open({ url }).catch(() => wopen(url, '_system')); else wopen(url, '_system') };
   window.open = (url, t, f) => /^https?:/i.test(String(url || '')) ? (ext(String(url)), null) : wopen(url, t, f);
-  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return; e.preventDefault(); ext(a.href) }, true);
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return; e.preventDefault(); ext(/\/(termos|privacidade)\.html/.test(a.href) ? a.href.replace(/(\.html)(#|$)/, '$1?app=1$2') : a.href) }, true);
 }

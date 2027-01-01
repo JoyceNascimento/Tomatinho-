@@ -1,6 +1,7 @@
 // Tomatinho: idiomas (PT, EN, ES). O texto em português é a chave.
 (function () {
   const W = [ // [pt, en, es]
+    ['Acessibilidade', 'Accessibility', 'Accesibilidad'], ['Cores para daltonismo', 'Color-blind colors', 'Colores para daltonismo'], ['Alto contraste', 'High contrast', 'Alto contraste'],
     ['Próximo', 'Next', 'Siguiente'], ['Começar', 'Start', 'Empezar'], ['PLANEJAR', 'PLAN', 'PLANEAR'], ['COMPRAR', 'SHOP', 'COMPRAR'], ['DECIDIR', 'DECIDE', 'DECIDIR'], ['GUARDAR E USAR', 'STORE AND USE', 'GUARDAR Y USAR'],
     ['Monto a lista com você', 'I build the list with you', 'Armo la lista contigo'], ['Fotografe, fale ou cole sua lista. Eu anoto e organizo por seção.', "Snap, say or paste your list. I write it down and sort it by aisle.", 'Fotografía, di o pega tu lista. Yo la anoto y la ordeno por pasillo.'],
     ['Compra em equipe', 'Shop as a team', 'Compra en equipo'], ['Quem você convidar edita a lista na hora. No fim, eu divido a conta.', 'Whoever you invite edits the list live. At the end, I split the bill.', 'Quien invites edita la lista al instante. Al final, divido la cuenta.'],
