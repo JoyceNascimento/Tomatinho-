@@ -2,12 +2,12 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.3.1';
+const APP_VERSION = '8.3.2';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
 const okMail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
-function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } D.onboarded = true; D.onb = ONB; if (email) D.settings.email = email; saveLocal(); setAv(); go('inicio') }
+function enteredByLogin(email, name) { if (name && !D.settings.name) D.settings.name = String(name).trim().split(' ')[0]; if (isOnb()) { if (name) saveLocal(); return } if (email) D.settings.email = email; saveLocal(); setAv(); if (cur === 'oi') { window.OI_LOGGED = true; if (oiIndex >= OI.length) go('como') } else if (cur !== 'como') go('como') } // depois do login, ainda passa por 1.07 (Como você faz a lista)
 const isPremium = () => true; // nesta versão tudo é liberado de graça
 const PTAG = '<span class="ptag">★ Premium</span>';
 const PAYWHY = { foto: ['Tire uma foto da sua lista', 'Eu leio o papel ou o caderno e monto a lista por seção para você.'], comparar: ['Compare antes de levar', 'Escaneie dois produtos e eu mostro qual vale mais a pena.'], geral: ['Tomatinho Premium', 'Tudo o que o Tomatinho faz, sem limites.'] };
@@ -1393,6 +1393,7 @@ function oiFoot() {
 }
 /* 1.06 Entrar */
 function oiEntrar() {
+  if (window.OI_LOGGED && !OI_INVITE) { go('como'); return } // já entrou na conta: pula o 1.06
   oiIndex = OI.length; $('ob8slides').hidden = true; const v = $('ob8in'); v.hidden = false;
   const native = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
   const google = window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !native;
@@ -1424,10 +1425,10 @@ async function inviteFill() {
   const who = (d.owner || '').trim().split(/\s+/)[0]; if (who) h.textContent = `${who} te convidou!`;
   p.textContent = `${d.name || 'Lista de compras'} · ${d.items} ${plural(d.items, 'item', 'itens')}`;
 }
-if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.3.1').catch(e => console.warn('lista compartilhada indisponível', e));
+if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js?v=8.3.2').catch(e => console.warn('lista compartilhada indisponível', e));
 const NATIVE_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 if (NATIVE_APP && 'serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => { if (!rs.length) return; Promise.all(rs.map(r => r.unregister())).then(() => (window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0)).then(() => { if (!sessionStorage.getItem('tm-sw')) { sessionStorage.setItem('tm-sw', '1'); location.reload() } }) }).catch(() => { }) }
-else if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
+else if ('serviceWorker' in navigator && location.protocol === 'https:') { navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); let rl = !navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (rl || sessionStorage.getItem('tm-rl')) return; rl = true; sessionStorage.setItem('tm-rl', '1'); location.reload() }) }
 
 /* ================================================================
    v8: telas conforme o Figma v16 (Início, Lista, Suas listas, Em casa, Perfil e folhas)
