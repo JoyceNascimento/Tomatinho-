@@ -506,3 +506,88 @@ html[data-theme="dark"] .okt8{color:#8BD09A}
 #stage.solo .fimtom{position:relative;right:auto;bottom:auto;width:170px;height:170px;margin:0 auto;display:block}
 .sp8stage{margin-bottom:18px}
 #stage.solo{height:auto;width:auto;padding-top:56px}
+
+/* ===== v8.3 abertura combinada: tchau, pulos, carrinho e joinha ===== */
+.splash.ab8{background:#E5262B;overflow:hidden;display:block;gap:0;cursor:pointer}
+.splash.ab8::before{display:none}
+.ab8box{position:absolute;left:50%;top:50%;width:390px;height:844px;margin:-422px 0 0 -195px;transform-origin:50% 50%}
+.ab8bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ab8stage{position:absolute;left:0;right:0;top:220px;height:300px}
+#ab8t{position:absolute;left:50%;top:0;width:380px;margin-left:-150px;transform-origin:150px 240px;will-change:transform;animation:none}
+.ab8logo{position:absolute;left:0;right:0;top:560px;text-align:center;font-weight:900;font-size:50px;color:#FFF3DC;text-shadow:4px 4px 0 #1C1714;-webkit-text-stroke:2px #1C1714;letter-spacing:-.5px;animation:none}
+.ab8sub{position:absolute;left:0;right:0;top:630px;text-align:center;font-weight:700;font-size:17px;color:#FFF3DC}
+.ab8v{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:12px;font-weight:700;color:#FFF3DC;opacity:.75}
+
+/* ===== v8.3 onboarding conforme Figma v16 (1.02 a 1.07) ===== */
+.ob8{padding-top:0;background:#FFF8EB;color:#1C1714}
+.ob8slides{position:absolute;inset:0;display:flex;flex-direction:column}
+.ob8track{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ob8track::-webkit-scrollbar{display:none}
+.ob8s{flex:0 0 100%;scroll-snap-align:center;position:relative;overflow:hidden;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 60px) 24px calc(env(safe-area-inset-bottom) + 122px)}
+.ob8bg{position:absolute;left:50%;top:50%;width:max(100%,calc(100vh * 390 / 844));height:max(100%,calc(100vw * 844 / 390));transform:translate(-50%,-50%);object-fit:cover;pointer-events:none}
+.ob8art{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.ob8art img{width:min(310px,80vw);max-height:100%;object-fit:contain}
+.ob8txt{position:relative;display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.ob8tag{align-self:flex-start;background:#fff;border:1px solid rgba(28,23,20,.14);border-radius:999px;padding:4px 8px;font-weight:800;font-size:13px;letter-spacing:1px;color:#1C1714}
+.ob8s h1{font:800 28px/30.24px Nunito,system-ui,sans-serif;letter-spacing:-.3px;color:#1C1714;margin:0}
+.ob8s p{font-weight:700;font-size:15px;line-height:21px;color:#1C1714;margin:-4px 0 0}
+.ob8top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 0;display:flex;justify-content:flex-end;pointer-events:none}
+.ob8skip{pointer-events:auto;min-width:44px;min-height:44px;padding:0 10px;background:none;border:0;font:800 15px Nunito,system-ui,sans-serif;color:#1C1714;text-decoration:underline;cursor:pointer}
+.ob8foot{position:absolute;left:0;right:0;bottom:0;padding:0 24px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:16px;pointer-events:none}
+.ob8foot>*{pointer-events:auto}
+.ob8dots{display:flex;justify-content:center;gap:8px}
+.ob8dots i{display:block;width:10px;height:10px;border-radius:5px;background:#fff;border:1px solid rgba(28,23,20,.08);transition:width .3s var(--ease),background .2s}
+.ob8dots i.on{width:28px;background:#2D7F93}
+.ob8btn{width:100%;height:58px;border-radius:999px;border:1px solid rgba(28,23,20,.08);background:#E5262B;color:#fff;font:800 17px Nunito,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:transform .12s}
+.ob8btn:active{transform:scale(.97)}
+.ob8btn:disabled{background:#EDE5D8;color:#9A8B80;border-color:transparent;cursor:default}
+.ob8btn.wht{background:#fff;color:#1C1714}
+.ob8btn img{width:22px;height:22px}
+/* 1.06 Entrar */
+.ob8in{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+.ob8in[hidden]{display:none}
+.ob8inbg{position:absolute;inset:0;background:url(img/oi/bg5.svg) center top/cover no-repeat}
+.ob8inart{position:relative;flex:1;min-height:180px;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 44px) 0 48px}
+.ob8inart img{width:min(320px,82vw);max-height:100%;object-fit:contain}
+.ob8sheet{position:relative;flex:none;background:#FFF8EB;border-top:1px solid rgba(28,23,20,.08);border-radius:28px 28px 0 0;padding:24px 24px calc(env(safe-area-inset-bottom) + 32px);display:flex;flex-direction:column;gap:16px;margin-top:-40px}
+.ob8sheet h2{font:800 28px/30.24px Nunito,system-ui,sans-serif;letter-spacing:-.3px;color:#1C1714;margin:0}
+.ob8sheet .ob8lead{font-weight:700;font-size:15px;line-height:21px;color:#6B5D53;margin:-10px 0 0}
+.ob8link{align-self:center;min-height:44px;padding:0 12px;background:none;border:0;font:800 15px Nunito,system-ui,sans-serif;color:#1C1714;text-decoration:underline;cursor:pointer;margin:-8px 0}
+.ob8legal{font-weight:700;font-size:13px;line-height:1.35;color:#6B5D53;text-align:center}
+.ob8legal a{color:inherit;text-decoration:underline}
+.ob8g{min-height:58px;position:relative}
+.ob8g .btn3{height:58px;font-size:17px}
+/* 1.07 Como você faz a lista */
+.ob8cpad{padding:calc(env(safe-area-inset-top) + 52px) 24px 24px;display:flex;flex-direction:column;gap:16px}
+.ob8c{padding-top:0}
+.ob8prog{height:6px;border-radius:3px;background:#EDE5D8;overflow:hidden;flex:none}
+.ob8prog i{display:block;height:100%;width:40%;background:#E5262B}
+.ob8chead{display:flex;align-items:center;gap:16px}
+.ob8chead img{width:96px;height:auto;flex:none}
+.ob8ckick{font-weight:700;font-size:13px;color:#6B5D53}
+.ob8cttl{font:800 20px/23px Nunito,system-ui,sans-serif;color:var(--ink)}
+.ob8opts{display:flex;flex-direction:column;gap:16px}
+.ob8opt{display:flex;align-items:center;gap:16px;padding:16px;background:#fff;border:1px solid rgba(28,23,20,.08);border-radius:20px;filter:drop-shadow(0 1px 1.5px rgba(28,23,20,.06));cursor:pointer;text-align:left;font-family:inherit;width:100%;transition:transform .12s}
+.ob8opt:active{transform:scale(.98)}
+.ob8ico{width:44px;height:44px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none}
+.ob8ico img{width:22px;height:22px}
+.ob8otx{flex:1;min-width:0}
+.ob8ot{font-weight:800;font-size:15px;color:#1C1714}
+.ob8os{font-weight:700;font-size:13px;color:#6B5D53}
+.ob8rad{width:28px;height:28px;border-radius:14px;border:1px solid #9A8B80;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;transition:transform .2s var(--ease)}
+.ob8opt.on .ob8rad{background:#287A33;border-color:#287A33;transform:scale(1.08)}
+.ob8rad img{width:16px;height:16px;display:none}
+.ob8opt.on .ob8rad img{display:block}
+.ob8cnote{font-weight:700;font-size:13px;color:#6B5D53}
+.ob8cdock{flex:none;padding:12px 24px calc(env(safe-area-inset-bottom) + 24px)}
+html[data-theme="dark"] .ob8c{background:var(--bg)}
+html[data-theme="dark"] .ob8opt{background:var(--card);border-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .ob8ot{color:var(--ink)}html[data-theme="dark"] .ob8os,html[data-theme="dark"] .ob8ckick,html[data-theme="dark"] .ob8cnote{color:var(--mut)}
+html[data-theme="dark"] .ob8rad{background:var(--card)}
+html[data-theme="dark"] .ob8prog{background:#352B24}
+html[data-theme="dark"] .ob8sheet{background:var(--bg);border-color:rgba(255,255,255,.06)}
+html[data-theme="dark"] .ob8sheet h2{color:var(--ink)}html[data-theme="dark"] .ob8sheet .ob8lead,html[data-theme="dark"] .ob8legal{color:var(--mut)}html[data-theme="dark"] .ob8link{color:var(--ink)}
+/* 1.08: estado vazio centralizado na área livre, como no Figma */
+#i-body:has(>.empty8:only-child){display:flex;flex-direction:column;justify-content:center}
+#i-body>.empty8:only-child{padding-bottom:40px}
+#i-body>.empty8 img{width:240px;height:211px}

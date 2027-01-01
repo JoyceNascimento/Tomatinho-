@@ -1,6 +1,18 @@
 // Tomatinho: idiomas (PT, EN, ES). O texto em português é a chave.
 (function () {
   const W = [ // [pt, en, es]
+    ['Próximo', 'Next', 'Siguiente'], ['Começar', 'Start', 'Empezar'], ['PLANEJAR', 'PLAN', 'PLANEAR'], ['COMPRAR', 'SHOP', 'COMPRAR'], ['DECIDIR', 'DECIDE', 'DECIDIR'], ['GUARDAR E USAR', 'STORE AND USE', 'GUARDAR Y USAR'],
+    ['Monto a lista com você', 'I build the list with you', 'Armo la lista contigo'], ['Fotografe, fale ou cole sua lista. Eu anoto e organizo por seção.', "Snap, say or paste your list. I write it down and sort it by aisle.", 'Fotografía, di o pega tu lista. Yo la anoto y la ordeno por pasillo.'],
+    ['Compra em equipe', 'Shop as a team', 'Compra en equipo'], ['Quem você convidar edita a lista na hora. No fim, eu divido a conta.', 'Whoever you invite edits the list live. At the end, I split the bill.', 'Quien invites edita la lista al instante. Al final, divido la cuenta.'],
+    ['Ajude você a escolher', 'I help you choose', 'Te ayudo a elegir'], ['Compare preço, ingredientes e mais. É só tirar foto do produto.', 'Compare price, ingredients and more. Just snap the product.', 'Compara precio, ingredientes y más. Solo toma una foto del producto.'],
+    ['Eu aviso antes de vencer', 'I warn you before it expires', 'Te aviso antes de que venza'], ['Guardo as validades e lembro você na véspera.', 'I keep the expiry dates and remind you the day before.', 'Guardo los vencimientos y te aviso el día antes.'],
+    ['Salve suas listas', 'Save your lists', 'Guarda tus listas'], ['Use em outro celular e compartilhe com quem compra com você.', 'Use them on another phone and share with who shops with you.', 'Úsalas en otro celular y compártelas con quien compra contigo.'],
+    ['Continuar com Google', 'Continue with Google', 'Continuar con Google'], ['Continuar com e-mail', 'Continue with email', 'Continuar con correo'], ['Já tenho conta', 'I have an account', 'Ya tengo cuenta'],
+    ['Política de Privacidade', 'Privacy Policy', 'Política de Privacidad'], ['Você foi convidado!', "You're invited!", '¡Te invitaron!'], ['Carregando o convite…', 'Loading the invite…', 'Cargando la invitación…'],
+    ['Antes de começar', 'Before we start', 'Antes de empezar'], ['Como você faz a lista?', 'How do you make your list?', '¿Cómo haces tu lista?'], ['Anoto no caderno', 'I write it in a notebook', 'La anoto en un cuaderno'], ['Fotografe e eu leio', "Snap it and I'll read it", 'Fotografíala y yo la leo'],
+    ['Uso as notas do celular', 'I use phone notes', 'Uso las notas del celular'], ['Cole e eu organizo', "Paste it and I'll sort it", 'Pégala y yo la ordeno'], ['Faço de cabeça', 'I keep it in my head', 'La hago de memoria'], ['Fale e eu anoto', "Say it and I'll write it", 'Dila y yo la anoto'],
+    ['Ainda não faço lista', "I don't make lists yet", 'Aún no hago listas'], ['Comece e eu ajudo', "Start and I'll help", 'Empieza y te ayudo'], ['Assim eu adapto ao seu jeito.', 'So I can adapt to your way.', 'Así me adapto a tu manera.'],
+    ['Seu e-mail', 'Your email', 'Tu correo'],
     ['Pular', 'Skip', 'Saltar'], ['Continuar', 'Continue', 'Continuar'], ['Cancelar', 'Cancel', 'Cancelar'], ['Fechar', 'Close', 'Cerrar'],
     ['Oi! Eu sou o Tomatinho.', "Hi! I'm Tomatinho.", '¡Hola! Soy Tomatinho.'],
     ['Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.', "I'll help with your monthly shopping, stress-free and without forgetting anything.", 'Te ayudo con las compras del mes, sin estrés y sin olvidar nada.'],

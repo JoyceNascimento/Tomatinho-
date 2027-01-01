@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.2';
+const APP_VERSION = '8.3';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -576,35 +576,72 @@ function deleteAccountSheet() {
   };
 }
 
-/* ===== COMO VOCÊ FAZ SUA LISTA ===== */
-const COMO = [['caderno', 'Anoto no caderno', 'Papel e caneta, do jeito clássico', 'yel', 'pen'], ['notas', 'Uso as notas do celular', 'WhatsApp, Notas ou outro app', 'blu', 'phone'], ['cabeca', 'Faço de cabeça', 'Lembro na hora, no mercado', 'pch', 'bulb'], ['nao', 'Ainda não faço lista', 'Quero começar agora', 'grn', 'star']];
+/* ===== COMO VOCÊ FAZ SUA LISTA (Figma 1.07) ===== */
+const COMO = [['caderno', 'Anoto no caderno', 'Fotografe e eu leio', '#FFD3B0'], ['notas', 'Uso as notas do celular', 'Cole e eu organizo', '#C9DDFF'], ['cabeca', 'Faço de cabeça', 'Fale e eu anoto', '#E3D6FF'], ['nao', 'Ainda não faço lista', 'Comece e eu ajudo', '#BFE6C9']];
 function renderComo() {
   const v = D.settings.how;
-  $('comoopts').innerHTML = COMO.map(([k, t, s, c, i]) => `<div class="row opt ${v === k ? 'on' : ''}" role="radio" tabindex="0" aria-checked="${v === k}" data-k="${k}">${ico(c, i)}<div class="tx"><div class="t1">${t}</div><div class="t2">${s}</div></div><div class="radio"></div></div>`).join('');
+  $('comoopts').innerHTML = COMO.map(([k, t, st, bg]) => `<button class="ob8opt ${v === k ? 'on' : ''}" role="radio" aria-checked="${v === k}" data-k="${k}"><span class="ob8ico" style="background:${bg}"><img src="img/oi/${k}.svg" alt=""></span><span class="ob8otx"><span class="ob8ot" style="display:block">${I18N.t(t)}</span><span class="ob8os" style="display:block">${I18N.t(st)}</span></span><span class="ob8rad"><img src="img/oi/check.svg" alt=""></span></button>`).join('');
   $('comogo').disabled = !v;
-  $('comoopts').querySelectorAll('[data-k]').forEach(o => { o.onclick = () => { D.settings.how = o.dataset.k; save(); SFX.plink(); buzz(6); renderComo() }; o.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); o.click() } } });
+  $('comoopts').querySelectorAll('[data-k]').forEach(o => o.onclick = () => { D.settings.how = o.dataset.k; save(); SFX.plink(); buzz(6); renderComo() });
 }
-$('comogo').onclick = () => {
-  D.onboarded = true; save(); ac(); SFX.fanfare(); go('inicio');
-  const tip = { caderno: 'Dica: em Listas › Criar lista, você pode colar ou digitar tudo de uma vez.', notas: 'Dica: cole sua lista inteira em Listas › Criar lista. Eu separo por seção.', cabeca: 'Dica: eu lembro do que você costuma comprar e aviso quando faltar.', nao: 'Vamos começar? Toque em Adicionar itens.' }[D.settings.how];
-  if (tip) setTimeout(() => toast(tip, 4200), 900);
+$('comogo').onclick = async () => {
+  const first = !isOnb(); D.onboarded = true; D.onb = ONB; save(); ac(); SFX.fanfare(); go('inicio');
+  const tip = { caderno: 'Dica: em Criar lista, tire foto do seu caderno e eu leio.', notas: 'Dica: em Criar lista, cole sua lista inteira. Eu separo por seção.', cabeca: 'Dica: em Criar lista, é só falar os itens que eu anoto.', nao: 'Vamos começar? Toque em Criar lista.' }[D.settings.how];
+  if (first && D.settings.email && window.Cloud && window.Cloud.confirmEmail && !window.Cloud.signedIn()) await window.Cloud.confirmEmail(D.settings.email);
+  if (tip) setTimeout(() => toast(tip, 4200), 700);
 };
 
-/* ===== ABERTURA: TCHAUZINHO ===== */
-function splash() { // abertura: itens caem no carrinho e o Tomatinho aparece acenando
+/* ===== ABERTURA (v8.3): a animação combinada, quadro a quadro ===== */
+function splash() {
   const s = $('splash'); if (!s) return;
-  const end = () => { s.classList.add('out'); setTimeout(() => s.remove(), 450) };
-  if (reduced()) { setTimeout(end, 400); return }
-  const box = $('scartitems'), cart = $('scart'), spots = [[58, 58], [88, 56], [118, 58], [146, 56], [92, 30], [124, 28]], pieces = ['MINI', 0, 1, 2, 3, 4];
-  spots.forEach(([x, y], k) => setTimeout(() => {
-    const it = document.createElement('div'); it.className = 'citem';
-    it.innerHTML = pieces[k] === 'MINI' ? MINI.replace('width="26" height="26"', 'width="40" height="40"') : GROC[pieces[k]];
-    it.style.left = x * 206 / 200 - 20 + 'px'; it.style.top = y * 156 / 150 - 4 + 'px'; box.appendChild(it);
-    const rot = (Math.random() * 40 - 20) | 0;
-    it.animate([{ transform: `translateY(-220px) rotate(${rot * 5}deg)`, opacity: 1 }, { transform: `translateY(5px) rotate(${rot}deg) scale(1.1,.9)`, opacity: 1, offset: .8 }, { transform: `translateY(0) rotate(${rot}deg)`, opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'both' }).onfinish = () => restart(cart, 'gulp');
-  }, 100 + k * 130));
-  setTimeout(() => { cart.classList.remove('gulp'); restart(cart, 'roll'); $('sptom').classList.add('on') }, 100 + spots.length * 130 + 250);
-  setTimeout(end, 2300);
+  const box = $('ab8box'), t = $('ab8t');
+  const fit = () => { const W = s.clientWidth || innerWidth, H = s.clientHeight || innerHeight; box.style.transform = `scale(${Math.min(W / 390, H / 844)})` };
+  fit(); addEventListener('resize', fit);
+  const FR = ['tchau1', 'tchau2', 'tchau3', 'pulo1', 'pulo2', 'pulo3', 'carrinho1', 'carrinho2', 'carrinho3', 'carrinho-joia'], SRC = {};
+  FR.forEach(k => { SRC[k] = 'img/abertura/' + k + '.png'; const i = new Image(); i.src = SRC[k] });
+  let done = false, gm = null;
+  const end = () => { if (done) return; done = true; if (gm) try { gm.gain.setTargetAtTime(0, A.currentTime, .05) } catch (e) { } removeEventListener('resize', fit); s.classList.add('out'); setTimeout(() => s.remove(), 450) };
+  s.addEventListener('click', end);
+  if (reduced()) { t.src = SRC['carrinho-joia']; t.style.transform = 'translate(-30px,0) scale(1.15)'; setTimeout(end, 1600); return }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const set = (f, x = 0, y = 0, sx = 1, sy = 1, r = 0, k = 1) => { t.src = SRC[f]; t.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${sx * k},${sy * k})` };
+  /* som: mesma trilha e efeitos do protótipo (se o aparelho bloquear o áudio, segue em silêncio) */
+  let A = null; try { if (D.settings.sound !== false) A = ac() } catch (e) { }
+  const on = () => A && A.state === 'running' && !done;
+  const tone = (type, f0, f1, dur, vol = .18, when = 0) => { if (!on()) return; const o = A.createOscillator(), g = A.createGain(), n = A.currentTime + when; o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f1, n + dur); g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.001, n + dur); o.connect(g).connect(A.destination); o.start(n); o.stop(n + dur + .02) };
+  const whistle = () => { tone('sine', 1100, 1900, .14, .15); tone('sine', 1100, 2100, .18, .15, .2) };
+  const hop = () => tone('square', 260, 620, .07, .06);
+  const boing = () => { if (!on()) return; const o = A.createOscillator(), l = A.createOscillator(), lg = A.createGain(), g = A.createGain(), n = A.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(160, n); o.frequency.exponentialRampToValueAtTime(420, n + .28); l.frequency.value = 22; lg.gain.value = 40; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(.22, n); g.gain.exponentialRampToValueAtTime(.001, n + .32); o.connect(g).connect(A.destination); o.start(n); l.start(n); o.stop(n + .34); l.stop(n + .34) };
+  const rattle = ms => { if (!on()) return; for (let i = 0; i < ms / 70; i++) { const b = A.createBuffer(1, 800, A.sampleRate), d = b.getChannelData(0); for (let j = 0; j < 800; j++)d[j] = (Math.random() * 2 - 1) * (1 - j / 800); const sN = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); f.type = 'bandpass'; f.frequency.value = 2600; g.gain.value = .11; sN.buffer = b; sN.connect(f).connect(g).connect(A.destination); sN.start(A.currentTime + i * .07) } };
+  const N = n => 440 * Math.pow(2, (n - 69) / 12), nm = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+  const midi = x => { const m = x.match(/^([A-G]#?)(\d)$/); return 12 * (+m[2] + 1) + nm[m[1]] };
+  const pn = (f, tt, d, v) => { const o = A.createOscillator(), o2 = A.createOscillator(), g = A.createGain(), g2 = A.createGain(); o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.003; g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(v, tt + .008); g.gain.exponentialRampToValueAtTime(.001, tt + d); g2.gain.value = .35; o.connect(g); o2.connect(g2).connect(g); g.connect(gm); o.start(tt); o2.start(tt); o.stop(tt + d + .05); o2.stop(tt + d + .05) };
+  const tuba = (f, tt, d) => { const o = A.createOscillator(), lp = A.createBiquadFilter(), g = A.createGain(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 380; g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.32, tt + .025); g.gain.exponentialRampToValueAtTime(.001, tt + d); o.connect(lp).connect(g).connect(gm); o.start(tt); o.stop(tt + d + .05) };
+  const whis = (f, tt, d, v) => { const o = A.createOscillator(), l = A.createOscillator(), lg = A.createGain(), g = A.createGain(); o.type = 'sine'; o.frequency.value = f; l.frequency.value = 6; lg.gain.value = f * .012; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(v, tt + .03); g.gain.setValueAtTime(v, tt + d * .7); g.gain.exponentialRampToValueAtTime(.001, tt + d); o.connect(g).connect(gm); o.start(tt); l.start(tt); o.stop(tt + d + .05); l.stop(tt + d + .05) };
+  const music = () => { if (!on()) return;
+    gm = A.createGain(); gm.gain.value = .16; const comp = A.createDynamicsCompressor(); gm.connect(comp).connect(A.destination);
+    const T = A.currentTime + .05, B = 60 / 112, ch = { C: ['C3', 'G2', 'C4', 'E4', 'G4'], Dm: ['D3', 'A2', 'D4', 'F4', 'A4'], G7: ['G2', 'D3', 'B3', 'F4', 'G4'], A7: ['A2', 'E3', 'C#4', 'G4', 'A4'] };
+    ['C', 'C', 'Dm', 'G7', 'C', 'C', 'A7', 'G7'].forEach((c, i) => { const [r, f, ...tri] = ch[c], tt = T + i * B; tuba(N(midi(i % 2 ? f : r)), tt, B * .7); tri.forEach(n => pn(N(midi(n)), tt + B / 2, .25, .07)) });
+    [['E5', 0, .25], ['G5', .5, .25], ['E5', 1, .25], ['C5', 1.5, .45], ['F5', 2, .25], ['A5', 2.5, .25], ['F5', 3, .25], ['D5', 3.5, .45], ['G5', 4, .2], ['G5', 4.5, .2], ['A5', 5, .2], ['G5', 5.5, .4], ['E5', 6, .45], ['D5', 7, .45]].forEach(([n, b, d]) => { const tt = T + b * B, f = N(midi(n)); whis(f, tt, d * B * 2, .11); pn(f, tt, .3, .09) });
+    const tf = T + 8 * B; tuba(N(midi('C2')), tf, 1); ['C4', 'E4', 'G4', 'C5'].forEach(n => pn(N(midi(n)), tf, 1.2, .08)); whis(N(midi('C6')), tf, .8, .1) };
+  (async () => {
+    if (A && A.state !== 'running') { try { await Promise.race([A.resume(), wait(250)]) } catch (e) { } }
+    await wait(150);
+    // 1. tchau
+    music(); whistle();
+    for (const f of ['tchau1', 'tchau2', 'tchau3', 'tchau2', 'tchau1', 'tchau2', 'tchau3', 'tchau2']) { if (done) return; set(f); await wait(130) }
+    // 2. sai pulando para a direita
+    let x = 0;
+    for (let i = 0; i < 4; i++) { if (done) return; set('pulo1', x, 10, 1.08, .9); hop(); await wait(110); x += 55; set('pulo2', x, -60, .94, 1.06); await wait(150); x += 55; set('pulo3', x, -20); await wait(110) }
+    set('pulo3', 600, 0); await wait(450);
+    // 3. volta pela esquerda empurrando o carrinho
+    x = -470; rattle(1500);
+    for (let i = 0; i < 4; i++) { if (done) return; set('carrinho1', x, 10, 1.05, .92, 0, 1.15); hop(); await wait(110); x += 55; set('carrinho2', x, -45, .96, 1.04, 0, 1.15); await wait(150); x += 55; set('carrinho3', x, -10, 1, 1, 0, 1.15); await wait(110) }
+    // 4. joinha
+    set('carrinho-joia', -30, 0, 1, 1, 0, 1.15); boing();
+    for (const [sx, sy, y] of [[1.1, .9, 8], [.94, 1.08, -24], [1.04, .97, 0], [1, 1, 0]]) { if (done) return; set('carrinho-joia', -30, y, sx, sy, 0, 1.15); await wait(140) }
+    await wait(900); end();
+  })();
 }
 
 let helloPlayed = false; // libera o áudio no primeiro toque (sem som de entrada)
@@ -1329,63 +1366,63 @@ function renderSearch() {
 }
 $('sq').oninput = renderSearch;
 $('sq').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n = $('s-new'); if (n) n.click() } };
-/* ===== BOAS-VINDAS ===== */
-let oiIndex = 0;
+/* ===== BOAS-VINDAS (Figma 1.02 a 1.06) ===== */
+let oiIndex = 0, OI_INVITE = false;
 const OI = [
-  { img: 'tomatinho', rig: true, t: 'Oi! Eu sou o Tomatinho.', p: 'Vou te ajudar nas compras do mês, sem estresse e sem esquecer nada.' },
-  { img: 'animado', t: 'Sua lista, por seção', p: 'Escreva do seu jeito. Eu separo cada item pela seção do mercado.', chips: [['🥬 Hortifrúti', 'top:8%;left:-6%'], ['🧀 Laticínios', 'bottom:10%;right:-8%']] },
-  { img: 'pensativo', t: 'Eu cuido da meta e da memória', p: 'Aviso quando a compra chega a 80% do valor que você quer gastar e lembro do que você costuma esquecer.', chips: [['R$ 812 de R$ 1.000', 'top:6%;right:-10%'], ['Faz 2 meses: leite?', 'bottom:8%;left:-10%']] },
-  { img: 'sacola', t: 'Compre junto, em tempo real', p: 'Compartilhe a lista com quem mora com você e veja na hora quem marcou cada item.', chips: [['Marco marcou arroz', 'top:10%;left:-12%']] },
-  { img: 'curioso', t: 'Compare antes de levar', p: 'Tire foto de dois produtos e eu mostro qual vale mais a pena: preço, açúcar e ingredientes.', chips: [['★ Melhor custo-benefício', 'top:8%;right:-10%'], ['3× menos açúcar', 'bottom:10%;left:-8%']] },
-  { img: 'curioso', rig: true, t: 'Como posso te chamar?', p: '', last: true }
+  { img: 'img/m/lista.png', bg: 'img/oi/bg1.svg', tag: 'PLANEJAR', t: 'Monto a lista com você', p: 'Fotografe, fale ou cole sua lista. Eu anoto e organizo por seção.' },
+  { img: 'img/m/amigo-laranja.png', bg: 'img/oi/bg2.svg', tag: 'COMPRAR', t: 'Compra em equipe', p: 'Quem você convidar edita a lista na hora. No fim, eu divido a conta.' },
+  { img: 'img/m/pesquisando.png', bg: 'img/oi/bg3.svg', tag: 'DECIDIR', t: 'Ajude você a escolher', p: 'Compare preço, ingredientes e mais. É só tirar foto do produto.' },
+  { img: 'img/m/geladeira.png', bg: 'img/oi/bg4.svg', tag: 'GUARDAR E USAR', t: 'Eu aviso antes de vencer', p: 'Guardo as validades e lembro você na véspera.' }
 ];
+const LEGAL8 = `${I18N.t('Ao continuar, você aceita os')} <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener">${I18N.t('Termos')}</a> ${I18N.t('e a')} <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener">${I18N.t('Política de Privacidade')}</a>.`;
 function renderOi() {
+  if (OI_INVITE || oiIndex >= OI.length) { oiEntrar(); return }
+  $('ob8slides').hidden = false; $('ob8in').hidden = true;
   const tr = $('oitrack');
-  tr.innerHTML = OI.map((s, i) => `<div class="oi-slide" data-i="${i}"><div class="oi-art">${s.rig ? RIG('oirig' + i) : `<img src="img/${s.img}.png" alt="">`}${(s.chips || []).map(([c, pos]) => `<span class="chip2" style="${pos}">${c}</span>`).join('')}</div><h1>${s.t}</h1>${s.p ? `<p>${s.p}</p>` : ''}${s.invite ? `<div class="card" id="oi-inv" style="display:flex;gap:12px;align-items:center;padding:14px 16px;width:100%;max-width:340px;margin:0 0 14px;text-align:left"><div class="av" style="background:var(--peach);color:var(--ink);flex:none">🛒</div><div style="min-width:0"><div class="t1" id="oi-inv-n" style="font-weight:800;font-size:17px">Lista de compras</div><div id="oi-inv-p" style="font-weight:700;font-size:13px;color:var(--mut)">Carregando o convite…</div></div></div>` : ''}${s.last ? `<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px"><input class="field" id="oi-name" placeholder="Seu nome" autocomplete="given-name" value="" style="text-align:center;font-size:18px"><input class="field" id="oi-mail" type="email" inputmode="email" placeholder="Seu e-mail" autocomplete="email" value="" style="text-align:center;font-size:16px">${s.invite ? '' : '<div style="font-weight:700;font-size:13px;color:var(--mut);line-height:1.4">Seu e-mail fica salvo para você entrar e compartilhar listas depois.</div>'}</div>` : ''}</div>`).join('');
+  tr.innerHTML = OI.map(s => `<div class="ob8s"><img class="ob8bg" src="${s.bg}" alt=""><div class="ob8art"><img src="${s.img}" alt=""></div><div class="ob8txt"><span class="ob8tag">${I18N.t(s.tag)}</span><h1>${I18N.t(s.t)}</h1><p>${I18N.t(s.p)}</p></div></div>`).join('');
   $('oidots').innerHTML = OI.map(() => '<i></i>').join('');
-  tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex) { oiIndex = i; SFX.tick(); oiFoot() } };
-  $('oiskip').onclick = () => oiGo(OI.length - 1);
-  $('oilang').innerHTML = ['pt', 'en', 'es'].map(g => `<button class="chip ${I18N.lang === g ? 'on' : ''}" data-olg="${g}">${g.toUpperCase()}</button>`).join('');
-  document.querySelectorAll('[data-olg]').forEach(b => b.onclick = () => setLang(b.dataset.olg));
+  tr.onscroll = () => { const i = Math.round(tr.scrollLeft / tr.clientWidth); if (i !== oiIndex && i < OI.length) { oiIndex = i; SFX.tick(); oiFoot() } };
+  $('oiskip').onclick = () => { SFX.plink(); oiEntrar() };
+  $('oi-next').onclick = () => { SFX.plink(); if (oiIndex >= OI.length - 1) oiEntrar(); else oiGo(oiIndex + 1) };
   setTimeout(() => { tr.scrollLeft = oiIndex * tr.clientWidth; oiFoot() }, 0);
 }
 function oiGo(i) { const tr = $('oitrack'); oiIndex = i; tr.scrollTo({ left: i * tr.clientWidth, behavior: reduced() ? 'auto' : 'smooth' }); oiFoot() }
 function oiFoot() {
-  const last = oiIndex === OI.length - 1;
-  const r = $('oirig' + oiIndex); if (r && !r.dataset.w) { r.dataset.w = 1; setTimeout(() => restart(r, 'wave'), oiIndex ? 200 : 450) }
   $('oidots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === oiIndex));
-  $('oiskip').style.visibility = last ? 'hidden' : 'visible';
-  $('oifoot').innerHTML = last
-    ? `<button class="btn3${OI[0].invite ? ' red' : ''}" id="oi-go">${OI[0].invite ? 'Entrar na lista' : 'Continuar'}</button>
-       ${window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? '<div id="oi-g" style="display:flex;justify-content:center;min-height:44px"></div>' : ''}
-       <button class="btn3 white" id="oi-in">Já tenho conta</button>
-       <div class="legal8">Ao continuar, você aceita os <a href="https://joycenascimento.github.io/Tomatinho-/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="https://joycenascimento.github.io/Tomatinho-/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</div>`
-    : `<button class="btn3" id="oi-next">Continuar</button>`;
-  if (!last) { $('oi-next').onclick = () => { SFX.plink(); oiGo(oiIndex + 1) }; return }
-  const done = () => { const n = $('oi-name'), m = $('oi-mail'); D.settings.name = (n ? n.value.trim() : '') || D.settings.name; if (m && okMail(m.value)) D.settings.email = m.value.trim(); save(); setAv(); ac(); SFX.plink() };
-  const chk = () => { const b = $('oi-go'); if (b) b.disabled = !($('oi-name').value.trim() && okMail($('oi-mail').value)) }; $('oi-name').oninput = chk; $('oi-mail').oninput = chk; chk();
-  $('oi-go').onclick = async () => { const first = !isOnb(); done(); D.onboarded = true; D.onb = ONB; save(); SFX.fanfare(); go('inicio');
-    if (first && window.Cloud && window.Cloud.confirmEmail && D.settings.email) { const ok = await window.Cloud.confirmEmail(D.settings.email); if (!ok) toast('Tudo pronto! Toque em Criar lista para começar.', 3600) } else if (first) setTimeout(() => toast('Tudo pronto! Toque em Criar lista para começar.', 3600), 900) };
-  const gb = $('oi-g'); if (gb) { if (window.Cloud && window.Cloud.gButton) window.Cloud.gButton(gb, done); else gb.innerHTML = '' }
-  $('oi-in').onclick = () => { ac(); SFX.plink(); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
+  $('oi-next').textContent = I18N.t(oiIndex === OI.length - 1 ? 'Começar' : 'Próximo');
 }
-
+/* 1.06 Entrar */
+function oiEntrar() {
+  oiIndex = OI.length; $('ob8slides').hidden = true; const v = $('ob8in'); v.hidden = false;
+  const native = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  const google = window.TOMATINHO_CONFIG && TOMATINHO_CONFIG.google && !native;
+  $('oifoot').innerHTML = `<h2 id="ob8h">${OI_INVITE ? I18N.t('Você foi convidado!') : I18N.t('Salve suas listas')}</h2><p class="ob8lead" id="ob8lead">${OI_INVITE ? I18N.t('Carregando o convite…') : I18N.t('Use em outro celular e compartilhe com quem compra com você.')}</p>
+    ${google ? '<div class="ob8g" id="oi-g"></div>' : ''}
+    <button class="ob8btn" id="oi-mail"><img src="img/oi/mail.svg" alt="">${I18N.t('Continuar com e-mail')}</button>
+    <button class="ob8link" id="oi-in">${I18N.t('Já tenho conta')}</button>
+    <div class="ob8legal">${LEGAL8}</div>`;
+  const next = () => { setAv(); ac(); SFX.plink(); go('como') };
+  const gb = $('oi-g'); if (gb) { if (window.Cloud && window.Cloud.gButton) window.Cloud.gButton(gb, next); else gb.innerHTML = `<button class="ob8btn wht" type="button"><img src="img/oi/google.svg" alt="">${I18N.t('Continuar com Google')}</button>` }
+  $('oi-mail').onclick = () => { SFX.plink(); mailSheet8(next) };
+  $('oi-in').onclick = () => { ac(); SFX.plink(); go('como'); if (window.Cloud) window.Cloud.login(); else toast('Sem internet agora. Conecte-se e tente de novo.') };
+  if (OI_INVITE) inviteFill();
+}
+function mailSheet8(next) {
+  openSheet(`<div class="grab"></div><div class="h" style="font-size:24px">${I18N.t('Continuar com e-mail')}</div>
+    <div><div class="flab">${I18N.t('Seu nome')}</div><input class="field" id="oi-name" autocomplete="given-name" value="${esc(D.settings.name || '')}"></div>
+    <div><div class="flab">${I18N.t('Seu e-mail')}</div><input class="field" id="oi-mail-in" type="email" inputmode="email" autocomplete="email" placeholder="voce@email.com" value="${esc(D.settings.email || '')}"></div>
+    <button class="ob8btn" id="oi-go" disabled>${I18N.t('Continuar')}</button>`);
+  const chk = () => { $('oi-go').disabled = !($('oi-name').value.trim() && okMail($('oi-mail-in').value)) }; $('oi-name').oninput = chk; $('oi-mail-in').oninput = chk; chk();
+  $('oi-go').onclick = () => { D.settings.name = $('oi-name').value.trim(); D.settings.email = $('oi-mail-in').value.trim(); save(); closeSheet(); next() };
+}
 const INVITE_ID = new URLSearchParams(location.search).get('lista');
-function inviteMode() {
-  OI.splice(0, OI.length, { img: 'curioso', t: 'Você foi convidado!', p: 'Para vocês cuidarem juntos da lista de compras.', last: true, invite: true });
-  oiIndex = 0;
-  const fill = async () => {
-    if (!window.Cloud || !window.Cloud.inviteInfo) return setTimeout(fill, 300);
-    const d = await window.Cloud.inviteInfo(INVITE_ID); const n = $('oi-inv-n'), p = $('oi-inv-p');
-    if (!n) return;
-    if (!d) { p.textContent = 'Não achei essa lista. Peça um novo convite.'; return }
-    const who = (d.owner || '').trim().split(/\s+/)[0];
-    const h1 = document.querySelector('#s-oi .oi-slide h1'); if (h1 && who) h1.textContent = `${who} te convidou!`;
-    n.textContent = d.name || 'Lista de compras';
-    const ppl = (d.people || []).map(x => (x || '').trim().split(/\s+/)[0]).filter(Boolean);
-    p.textContent = `${d.items} ${plural(d.items, 'item', 'itens')}` + (ppl.length ? ` · ${ppl.length > 1 ? ppl.slice(0, -1).join(', ') + ' e ' + ppl.slice(-1) + ' já estão nela' : ppl[0] + ' já está nela'}` : '');
-  };
-  setTimeout(fill, 200); setTimeout(() => { const d = $('oidots'); if (d) d.style.display = 'none' }, 50);
+function inviteMode() { OI_INVITE = true; oiIndex = OI.length }
+async function inviteFill() {
+  if (!window.Cloud || !window.Cloud.inviteInfo) return setTimeout(inviteFill, 300);
+  const d = await window.Cloud.inviteInfo(INVITE_ID), h = $('ob8h'), p = $('ob8lead'); if (!h) return;
+  if (!d) { p.textContent = 'Não achei essa lista. Peça um novo convite.'; return }
+  const who = (d.owner || '').trim().split(/\s+/)[0]; if (who) h.textContent = `${who} te convidou!`;
+  p.textContent = `${d.name || 'Lista de compras'} · ${d.items} ${plural(d.items, 'item', 'itens')}`;
 }
 load(); D.cmpMonth = D.cmpMonth || {}; I18N.set(D.settings.lang || I18N.detect()); applyTheme(); setAv(); if (!isOnb()) { oiIndex = 0; if (INVITE_ID) inviteMode(); if (D.onb !== ONB) { const keep = { sound: D.settings.sound, vibrate: D.settings.vibrate, lang: D.settings.lang, theme: D.settings.theme, cb: D.settings.cb }; D = blank(); D.cmpMonth = {}; D.settings = Object.assign(D.settings, keep); saveLocal(); setAv() } } go(isOnb() ? 'inicio' : 'oi'); splash(); const vtag = $('vtag'); if (vtag) vtag.textContent = 'Versão ' + APP_VERSION;
 if (window.TOMATINHO_CONFIG && window.TOMATINHO_CONFIG.supabaseUrl) import('./cloud.js').catch(e => console.warn('lista compartilhada indisponível', e));
@@ -1431,12 +1468,12 @@ function hello() { const nm = D.settings.name, hr = new Date().getHours(); retur
 /* ---------- INÍCIO (2.01, 1.08) ---------- */
 function renderInicio() {
   fabNew('s-inicio'); setAv();
-  $('i-hi').innerHTML = hello();
+  $('i-hi').innerHTML = D.lists.length ? hello() : 'Oi' + (D.settings.name ? ', ' + esc(D.settings.name) : '') + '!';
   let h = '';
   const soon = (D.home || []).filter(x => daysLeft(x) >= 0 && daysLeft(x) <= 1);
   if (soon.length) { const today = soon.some(x => daysLeft(x) === 0); h += `<button class="alert8" id="i-due"><img src="img/m/oi.png" alt=""><div><b>${soon.length} ${plural(soon.length, 'item vence', 'itens vencem')} ${today ? 'hoje' : 'amanhã'}</b><span>Confira na aba Em casa.</span></div></button>` }
   if (!D.lists.length) {
-    h += `<div class="empty8"><img src="img/m/dormindo.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Me acorde criando a primeira: cole ou digite.</div><button class="btn3" id="i-new">${i8('plus', 20)} Criar lista</button></div>`;
+    h += `<div class="empty8"><img src="img/m/dormindo.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Me acorde criando a primeira: fale, fotografe, cole ou digite.</div><button class="btn3" id="i-new">${i8('plus', 20)} Criar lista</button></div>`;
     $('i-body').innerHTML = h; $('i-new').onclick = createListSheet;
   } else {
     const ls = D.lists.slice().sort((a, b) => (b.id === D.active) - (a.id === D.active)).slice(0, 3);

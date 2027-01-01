@@ -19,15 +19,13 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- ABERTURA: o Tomatinho dá tchau -->
-  <div class="splash" id="splash" aria-hidden="true">
-    <div class="sp8stage"><div class="cart" id="scart">
-        <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M44 40 H184 L168 104 H58 Z" fill="#FFF6E0"/></svg>
-        <div id="scartitems" style="position:absolute;inset:0"></div>
-        <svg viewBox="0 0 200 150" aria-hidden="true"><g fill="none" stroke="#3B2A20" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 H28 L58 104 H168 L184 40 H44"/><path d="M58 104 L52 122 H172"/><path d="M84 40 L90 104 M124 40 L122 104 M160 40 L152 104 M50 72 H176" stroke-width="4" opacity=".55"/></g><circle cx="72" cy="134" r="11" fill="#CA3537" stroke="#3B2A20" stroke-width="5"/><circle cx="156" cy="134" r="11" fill="#CA3537" stroke="#3B2A20" stroke-width="5"/></svg>
-      </div>
-      <img src="img/m/oi.png" alt="" class="sp8tom" id="sptom"></div>
-    <div class="splash-t" id="splasht">Tomatinho</div><div class="sp8sub">Deixe a lista comigo.</div>
-    <div id="vtag" style="position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));font-size:12px;font-weight:700;color:var(--mut);opacity:.7"></div>
+  <div class="splash ab8" id="splash" aria-label="Abertura do Tomatinho" role="img">
+    <div class="ab8box" id="ab8box">
+      <svg class="ab8bg" viewBox="0 0 390 844" aria-hidden="true"><g fill="#D41F24"><path d="M195 400L195 -800L383 -785Z"/><path d="M195 400L566 -741L740 -669Z"/><path d="M195 400L900 -571L1044 -449Z"/><path d="M195 400L1166 -305L1264 -145Z"/><path d="M195 400L1336 29L1380 212Z"/><path d="M195 400L1395 400L1380 588Z"/><path d="M195 400L1336 771L1264 945Z"/><path d="M195 400L1166 1105L1044 1249Z"/><path d="M195 400L900 1371L740 1469Z"/><path d="M195 400L566 1541L383 1585Z"/><path d="M195 400L195 1600L7 1585Z"/><path d="M195 400L-176 1541L-350 1469Z"/><path d="M195 400L-510 1371L-654 1249Z"/><path d="M195 400L-776 1105L-874 945Z"/><path d="M195 400L-946 771L-990 588Z"/><path d="M195 400L-1005 400L-990 212Z"/><path d="M195 400L-946 29L-874 -145Z"/><path d="M195 400L-776 -305L-654 -449Z"/><path d="M195 400L-510 -571L-350 -669Z"/><path d="M195 400L-176 -741L7 -785Z"/></g></svg>
+      <div class="ab8stage"><img id="ab8t" src="img/abertura/tchau1.png" alt=""></div>
+      <div class="ab8logo" id="splasht">Tomatinho</div><div class="ab8sub">Deixe a lista comigo.</div>
+    </div>
+    <div id="vtag" class="ab8v"></div>
   </div>
 
   <!-- INÍCIO -->
@@ -112,24 +110,28 @@
   </section>
 
   <!-- BOAS-VINDAS -->
-  <section class="screen" id="s-oi">
-    <div class="oi-skip"><div id="oilang" style="display:flex;gap:6px;margin-right:auto"></div><button class="linkbtn" id="oiskip" style="color:var(--mut)">Pular</button></div>
-    <div class="oi-track" id="oitrack"></div>
-    <div class="oi-dots" id="oidots" aria-hidden="true"></div>
-    <div class="oi-foot" id="oifoot"></div>
+  <section class="screen ob8" id="s-oi">
+    <div class="ob8slides" id="ob8slides">
+      <div class="ob8track" id="oitrack"></div>
+      <div class="ob8top"><button class="ob8skip" id="oiskip">Pular</button></div>
+      <div class="ob8foot"><div class="ob8dots" id="oidots" aria-hidden="true"></div><button class="ob8btn" id="oi-next">Próximo</button></div>
+    </div>
+    <div class="ob8in" id="ob8in" hidden>
+      <div class="ob8inbg"></div>
+      <div class="ob8inart"><img src="img/oi/entrar.png" alt=""></div>
+      <div class="ob8sheet" id="oifoot"></div>
+    </div>
   </section>
 
-  <!-- COMO VOCÊ FAZ SUA LISTA -->
-  <section class="screen" id="s-como">
-    <div class="scroll pad" style="padding-top:28px">
-      <div style="display:flex;gap:14px;align-items:center">
-        <img src="img/m/pesquisando.png" alt="" style="width:92px;height:92px;flex:none">
-        <div><div class="h1" style="font-size:26px">Como você costuma fazer sua lista?</div></div>
-      </div>
-      <div class="help" style="margin:10px 0 18px">Assim eu adapto as dicas ao seu jeito. Dá para mudar depois.</div>
-      <div class="card list" id="comoopts" role="radiogroup"></div>
+  <!-- COMO VOCÊ FAZ SUA LISTA (1.07) -->
+  <section class="screen ob8c" id="s-como">
+    <div class="scroll ob8cpad">
+      <div class="ob8prog"><i></i></div>
+      <div class="ob8chead"><img src="img/oi/como.png" alt=""><div><div class="ob8ckick">Antes de começar</div><div class="ob8cttl">Como você faz a lista?</div></div></div>
+      <div class="ob8opts" id="comoopts" role="radiogroup" aria-label="Como você faz a lista?"></div>
+      <div class="ob8cnote">Assim eu adapto ao seu jeito.</div>
     </div>
-    <div class="dock"><button class="btn3" id="comogo" disabled>Continuar</button></div>
+    <div class="ob8cdock"><button class="ob8btn" id="comogo" disabled>Continuar</button></div>
   </section>
 
   <!-- COMPARAR: PRIORIDADE -->
