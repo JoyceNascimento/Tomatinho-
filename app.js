@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.4';
+const APP_VERSION = '7.4.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -514,7 +514,7 @@ async function coffeeSheet() {
   const draw = () => {
     openSheet(`<div class="grab"></div><div class="h" style="font-size:22px;text-align:center">${I18N.t('Pague um café')}</div><div class="help" style="text-align:center;margin-top:-6px">${I18N.t('Seu café ajuda a manter o app grátis e sem anúncios.')}</div>
       <div style="display:flex;gap:8px;margin-top:10px">${CAFES.map((c, i) => `<button class="cupc${i === pick ? ' on' : ''}" data-cup="${i}" aria-pressed="${i === pick}">${i === pick ? `<span class="selo">${I18N.t('Favorito')}</span>` : ''}<span style="height:64px;display:flex;align-items:flex-end"><svg width="${c[3]}" height="${c[3]}" viewBox="0 0 52 52" fill="none" aria-hidden="true">${CUP}</svg></span><b>${I18N.t(c[1])}</b><small>${esc(price[i])}</small></button>`).join('')}</div>
-      <button class="btn3 red" id="cf-go">${I18N.t('Pagar um café')} ${I18N.t(CAFES[pick][1]).toLowerCase()} · ${esc(price[pick])}</button>
+      <button class="btn3 red" id="cf-go">${I18N.t('Pagar um café')} ${I18N.t(CAFES[pick][1]).toLowerCase()}</button>
       <div class="help" style="font-size:12px;text-align:center">${I18N.t('Pagamento único pela Google Play. Não libera nada extra: é só um obrigado.')}</div>
       <button class="btn3 ghost" id="cf-x">${I18N.t('Agora não')}</button>`);
     document.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { pick = +b.dataset.cup; SFX.tap(); draw() });
