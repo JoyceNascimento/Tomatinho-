@@ -340,3 +340,12 @@ html[data-theme="dark"] .g-tip.yel{background:#3A3020;color:#FFE7B0}html[data-th
 html[data-theme="dark"] .tabs{background:rgba(36,29,24,.78);border-color:rgba(255,255,255,.08)}
 html[data-theme="dark"] .row+.row,html[data-theme="dark"] .it{border-top-color:#4A3D33}
 [hidden]{display:none!important}
+
+/* v7.1: café */
+.cupc{position:relative;flex:1;height:140px;border-radius:20px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:0 0 14px;font-family:inherit;color:var(--ink)}
+.cupc b{font-weight:800;font-size:16px;margin-top:8px}.cupc small{font-weight:700;font-size:14px;color:var(--mut)}
+.cupc.on{border:1.5px solid var(--red)}.cupc.on small{color:var(--red)}
+.cupc .selo{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:800;font-size:11px;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.apoio{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#FFC531,#FF9E80);color:#2E2320;font-weight:800;font-size:15px;padding:8px 16px;border-radius:999px}
+.apoio.sm{font-size:12px;padding:3px 10px;margin:0 0 6px 2px}
+.cupc:focus{outline:none}

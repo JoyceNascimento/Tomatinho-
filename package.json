@@ -2,7 +2,7 @@
   "name": "tomatinho",
   "private": true,
   "version": "1.0.0",
-  "description": "Tomatinho \u2014 app de lista de compras (web + Android via Capacitor)",
+  "description": "Tomatinho — app de lista de compras (web + Android via Capacitor)",
   "scripts": {
     "www": "node scripts/www.mjs",
     "android": "npx cap sync android",
@@ -11,7 +11,8 @@
   "dependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
-    "@capacitor/local-notifications": "^9.0.1"
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capgo/native-purchases": "^9.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1"

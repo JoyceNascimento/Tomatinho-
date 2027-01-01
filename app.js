@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.0.1';
+const APP_VERSION = '7.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -496,15 +496,45 @@ function renderInsights() {
 }
 
 /* ===== PERFIL E AJUSTES ===== */
+// ===== CAFÉ PARA O DEV (compra única pela Google Play, não libera nada) =====
+const CUP = `<path d="M19.5 4.875C17.0625 8.125 21.9375 9.75 19.5 13M26 3.25C23.5625 6.5 28.4375 8.125 26 11.375M32.5 4.875C30.0625 8.125 34.9375 9.75 32.5 13" stroke-width="2.4375" stroke-linecap="round" stroke="#C9B8A8"/> <path d="M39 24.375H42.25C43.9739 24.375 45.6272 25.0598 46.8462 26.2788C48.0652 27.4978 48.75 29.1511 48.75 30.875C48.75 32.5989 48.0652 34.2522 46.8462 35.4712C45.6272 36.6902 43.9739 37.375 42.25 37.375H38.1875" stroke-width="3.25" stroke-linecap="round" stroke="#2E2320"/> <path d="M9.75 17.875H40.625L37.375 42.25C37.176 43.8295 36.4043 45.2811 35.2062 46.3294C34.0081 47.3778 32.467 47.95 30.875 47.9375H19.5C17.908 47.95 16.3669 47.3778 15.1688 46.3294C13.9707 45.2811 13.199 43.8295 13 42.25L9.75 17.875Z" fill="white" stroke-width="3.25" stroke-linejoin="round" stroke="#2E2320"/> <path d="M12.1875 24.375H38.1875L37.375 30.875H13L12.1875 24.375Z" fill="#8C5A3C"/> <circle cx="21.125" cy="35.75" r="1.625" fill="#2E2320"/><circle cx="29.25" cy="35.75" r="1.625" fill="#2E2320"/> <path d="M22.75 39.8125C24.375 41.4375 26 41.4375 27.625 39.8125" stroke-width="1.95" stroke-linecap="round" stroke="#2E2320"/> <ellipse cx="17.875" cy="39" rx="2.11" ry="1.3" fill="#F4A79A"/><ellipse cx="32.5" cy="39" rx="2.11" ry="1.3" fill="#F4A79A"/>`;
+const CAFES = [['cafe_pequeno', 'Pequeno', 'R$ 4,90', 40], ['cafe_medio', 'Médio', 'R$ 9,90', 52], ['cafe_grande', 'Grande', 'R$ 19,90', 64]];
+const iap = () => { try { return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins.NativePurchases } catch (e) { return null } };
+async function coffeeSheet() {
+  let pick = 1; const price = CAFES.map(c => c[2]); const P = iap();
+  const draw = () => {
+    openSheet(`<div class="grab"></div><div class="h" style="font-size:22px;text-align:center">${I18N.t('Pague um café')}</div><div class="help" style="text-align:center;margin-top:-6px">${I18N.t('Seu café ajuda a manter o app grátis e sem anúncios.')}</div>
+      <div style="display:flex;gap:8px;margin-top:10px">${CAFES.map((c, i) => `<button class="cupc${i === pick ? ' on' : ''}" data-cup="${i}" aria-pressed="${i === pick}">${i === pick ? `<span class="selo">${I18N.t('Favorito')}</span>` : ''}<span style="height:64px;display:flex;align-items:flex-end"><svg width="${c[3]}" height="${c[3]}" viewBox="0 0 52 52" fill="none" aria-hidden="true">${CUP}</svg></span><b>${I18N.t(c[1])}</b><small>${esc(price[i])}</small></button>`).join('')}</div>
+      <button class="btn3 red" id="cf-go">${I18N.t('Pagar um café')} ${I18N.t(CAFES[pick][1]).toLowerCase()} · ${esc(price[pick])}</button>
+      <div class="help" style="font-size:12px;text-align:center">${I18N.t('Pagamento único pela Google Play. Não libera nada extra: é só um obrigado.')}</div>
+      <button class="btn3 ghost" id="cf-x">${I18N.t('Agora não')}</button>`);
+    document.querySelectorAll('[data-cup]').forEach(b => b.onclick = () => { pick = +b.dataset.cup; SFX.tap(); draw() });
+    $('cf-x').onclick = closeSheet; $('cf-go').onclick = pay;
+  };
+  const pay = async () => {
+    if (!P) { closeSheet(); toast('O café é pago pela Google Play, no app Android.', 3600); return }
+    $('cf-go').disabled = true;
+    try {
+      await P.purchaseProduct({ productIdentifier: CAFES[pick][0], productType: 'inapp', isConsumable: true });
+      D.supporter = true; save(); SFX.fanfare(); coffeeThanks(); if (cur === 'perfil') renderPerfil();
+    } catch (e) { const m = String((e && (e.message || e.code)) || ''); if ($('cf-go')) $('cf-go').disabled = false; if (!/cancel/i.test(m)) toast('Não consegui concluir o pagamento. Tente de novo.') }
+  };
+  draw();
+  if (P) try { const r = await P.getProducts({ productIdentifiers: CAFES.map(c => c[0]), productType: 'inapp' }); (r.products || []).forEach(p => { const i = CAFES.findIndex(c => c[0] === p.identifier); if (i >= 0 && p.priceString) price[i] = p.priceString }); if ($('cf-go')) draw() } catch (e) { }
+}
+function coffeeThanks() {
+  openSheet(`<div class="grab"></div><div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center"><img src="img/cafe.png" alt="" style="width:180px;height:180px"><div class="h1" style="font-size:22px">${I18N.t('Você enviou um café para o desenvolvedor!')}</div><div class="help">${I18N.t('Obrigado pelo seu apoio! Ele ajuda o Tomatinho a continuar grátis para todos.')}</div><span class="apoio">${I18N.t('Apoiador do Tomatinho')}</span></div><button class="btn3" id="ct-ok">${I18N.t('Voltar ao app')}</button>`);
+  burst($('app'), 18); $('ct-ok').onclick = closeSheet;
+}
 function renderPerfil() {
   const s = D.settings, sw = (id, on, t) => `<button class="row" id="${id}" role="switch" aria-checked="${!!on}"><div class="tx"><div class="t1">${t}</div></div><span class="sw ${on ? 'on' : ''}"></span></button>`;
   const seg = (attr, cur, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"><input class="field" id="pf-mail" type="email" inputmode="email" value="${esc(s.email || '')}" placeholder="Seu e-mail" autocomplete="email" style="margin-top:8px"></div></div>
+  $('pfbody').innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin:4px 0 18px"><div class="avbtn" style="width:64px;height:64px;font-size:26px">${esc((s.name || 'T')[0].toUpperCase())}</div><div style="flex:1;min-width:0">${D.supporter ? `<span class="apoio sm">${I18N.t('Apoiador')}</span>` : ''}<div class="flab" style="margin-left:2px">Como posso te chamar?</div><input class="field" id="pf-name" value="${esc(s.name)}" placeholder="Seu nome" autocomplete="given-name"><input class="field" id="pf-mail" type="email" inputmode="email" value="${esc(s.email || '')}" placeholder="Seu e-mail" autocomplete="email" style="margin-top:8px"></div></div>
     <div class="sech">Preferências</div><div class="card list">${sw('t-snd', s.sound, 'Sons')}${sw('t-vib', s.vibrate, 'Vibração')}${sw('t-cb', s.cb, 'Modo daltônico')}
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Idioma</div></div>${seg('lg', I18N.lang, [['pt', 'PT'], ['en', 'EN'], ['es', 'ES']])}</div>
       <div class="row" style="flex-wrap:wrap;gap:10px"><div class="tx"><div class="t1">Aparência</div></div>${seg('th', s.theme || 'auto', [['auto', 'Auto'], ['light', 'Claro'], ['dark', 'Escuro']])}</div></div>
     <div class="sech">Conta e dados</div><div id="cloudbox"></div>
-    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="share-app">${ico('yel', 'users')}<div class="tx"><div class="t1">Indicar o Tomatinho</div><div class="t2">Mande para quem faz compras com você</div></div>${CHEV}</button><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
+    <div class="card list" style="margin-top:12px"><button class="row" id="exp">${ico('grn', 'box')}<div class="tx"><div class="t1">Salvar backup</div><div class="t2">Baixa um arquivo com suas listas</div></div>${CHEV}</button><label class="row" for="imp" style="cursor:pointer">${ico('blu', 'clip')}<div class="tx"><div class="t1">Restaurar backup</div></div>${CHEV}<input type="file" id="imp" accept="application/json,.json" class="sr"></label><button class="row" id="share-app">${ico('yel', 'users')}<div class="tx"><div class="t1">Indicar o Tomatinho</div><div class="t2">Mande para quem faz compras com você</div></div>${CHEV}</button><button class="row" id="cafe-btn">${ico('yel', 'cup')}<div class="tx"><div class="t1">Pague um café pro dev</div><div class="t2">Ajuda o app a seguir grátis</div></div>${CHEV}</button><button class="row" id="reset">${ico('pch', 'trash')}<div class="tx"><div class="t1" style="color:var(--red)">Apagar conta</div><div class="t2">Apaga seus dados e você começa do zero</div></div></button></div>
     <div class="help" style="font-size:13px;margin:14px 4px 0">Com o e-mail confirmado, suas listas ficam salvas na sua conta.</div><div class="help" style="font-size:12px;margin:10px 4px 0;opacity:.7"><a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener" style="color:inherit">Termos</a> · <span id="vtag2">Versão ${APP_VERSION}</span></div>`;
   const pw = $('pf-pw'); if (pw) pw.onclick = () => paywall('geral');
   $('pf-mail').onchange = e => { const v = e.target.value.trim(); if (v && !okMail(v)) { restart(e.target, 'shake'); toast('E-mail inválido. Confira e tente de novo.'); return } D.settings.email = v; save(); toast('E-mail salvo.') };
@@ -515,7 +545,7 @@ function renderPerfil() {
   $('t-cb').onclick = () => { D.settings.cb = !D.settings.cb; save(); applyTheme(); SFX.plink(); renderPerfil() };
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
-  $('reset').onclick = deleteAccountSheet;
+  $('reset').onclick = deleteAccountSheet; $('cafe-btn').onclick = () => { SFX.tap(); coffeeSheet() };
   $('share-app').onclick = async () => { const url = 'https://play.google.com/store/apps/details?id=app.tomatinho.lista', text = 'Uso o Tomatinho para organizar a lista de compras. Experimente:'; SFX.tap(); try { if (navigator.share) await navigator.share({ title: 'Tomatinho', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copiado.') } } catch (x) {} };
   $('exp').onclick = () => { const b = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tomatinho-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup salvo nos seus downloads.') };
   $('imp').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.v !== 3 || !Array.isArray(d.lists)) throw 0; if (!confirm(I18N.t('Restaurar este backup? Ele substitui os dados deste aparelho.'))) return; D = d; D.settings = Object.assign({ name: '', sound: true, vibrate: true }, D.settings); save(); setAv(); go('inicio'); toast('Backup restaurado!') } catch (x) { toast('Esse arquivo não é um backup do Tomatinho.') } }; r.readAsText(f) };
