@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.0.1';
+const APP_VERSION = '8.0.2';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -1554,7 +1554,7 @@ function renderPerfil() {
      <button class="pr8" id="t-rem" role="switch" aria-checked="${s.remind !== false}">${i8('bell')}<span class="t8">Lembretes de validade</span><span class="sw ${s.remind !== false ? 'on' : ''}"></span></button></div>
    <div class="lab8">Apoie o Tomatinho</div><div class="c8">${rw('share-app', 'send', 'Indicar o Tomatinho')}${rw('rate-btn', 'star', 'Avaliar na Play Store')}${rw('cafe-btn', 'cup', 'Apoiar com um café')}</div>
    <div class="lab8">Conta</div><div class="c8">${signed ? rw('pf-out', 'out', 'Sair da conta', '') : rw('pf-in', 'shield', 'Salvar minhas listas na conta')}${rw('reset', 'trash', 'Excluir conta', '', 'dang')}</div>
-   <div class="foot8"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos</a> · Versão ${APP_VERSION}</div>`;
+   <div class="foot8"><a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos</a> · Versão ${APP_VERSION}<br>© 2027 Tomatinho. Nome, mascote e ilustrações protegidos por direitos autorais.</div>`;
   $('pf-me').onclick = nameSheet;
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => setLang(b.dataset.lg));
   document.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { D.settings.theme = b.dataset.th; save(); applyTheme(); SFX.plink(); renderPerfil() });
