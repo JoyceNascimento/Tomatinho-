@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.0';
+const APP_VERSION = '8.0.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -15,7 +15,7 @@ function paywall(why = 'geral') {
   const [t, p] = PAYWHY[why] || PAYWHY.geral; let plan = 'ano';
   const ok = x => `<div style="display:flex;gap:10px;align-items:center;font-weight:800;font-size:15px"><span style="width:24px;height:24px;border-radius:50%;background:var(--grn);color:var(--grni);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">✓</span>${x}</div>`;
   const draw = () => {
-    openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/animado.png" alt="" style="width:72px;height:72px;flex:none"><div><div style="display:flex;gap:6px;align-items:center">${PTAG}<span class="soon">Em breve</span></div><div class="h1" style="font-size:22px;margin-top:6px">${t}</div></div></div>
+    openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/lista.png" alt="" style="width:72px;height:72px;flex:none"><div><div style="display:flex;gap:6px;align-items:center">${PTAG}<span class="soon">Em breve</span></div><div class="h1" style="font-size:22px;margin-top:6px">${t}</div></div></div>
       <div class="help" style="margin-top:-4px">${p}</div>
       <div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">${ok('Foto da lista vira lista')}${ok('Comparador de produtos')}${ok('Listas ilimitadas e compartilhadas')}${ok('Insights completos dos seus gastos')}</div>
       <div style="display:flex;gap:10px">
@@ -284,7 +284,7 @@ function renderLista(focusId) {
   if (focusId) { const t = l.items.find(i => i.id === focusId); if (t) op[t.aisle] = true }
   else if (curAisle) { op[curAisle] = true; curAisle = null }
   let h = `<div class="card sum"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="lbl">No carrinho</div><div class="big" id="l-cnt"></div></div><button class="chip" id="l-goal">${hasGoal(l) ? 'Meta ' + money(l.goal) : 'Definir meta'}</button></div><div class="meter" id="l-meter"><i></i></div><div class="help" style="font-size:14px" id="l-goaltx"></div></div><div id="laterslot"></div>`;
-  if (!n) h += `<div class="empty"><img src="img/sonolento.png" alt=""><div class="h1">Sua lista está vazia</div><div class="help">Digite um item aqui embaixo. Eu coloco na seção certa.</div></div>`;
+  if (!n) h += `<div class="empty"><img src="img/m/dormindo.png" alt=""><div class="h1">Sua lista está vazia</div><div class="help">Digite um item aqui embaixo. Eu coloco na seção certa.</div></div>`;
   h += as.map(a => {
     const it = itemsOf(l, a), done = it.every(i => i.on), open = op[a] !== undefined ? op[a] : a === firstOpen;
     return `<section class="card aisle ${open ? 'open' : ''} ${done ? 'done' : ''}" data-a="${esc(a)}"><header role="button" tabindex="0" aria-expanded="${open}">${aisleIco(a)}<div class="tx" style="flex:1;min-width:0"><div class="t1">${esc(a)}</div><div class="t2">${aisleSub(l, a)}</div></div>${CHEV}</header>
@@ -334,7 +334,7 @@ $('l-back').onclick = () => { SFX.whoosh(); go('listas') };
 function renderListas() {
   const mk = monthKey(), hs = D.history.filter(h => h.month === mk), spent = hs.reduce((a, h) => a + h.total, 0), cols = ['yel', 'pch', 'grn', 'blu', 'lil'];
   let h = `<div class="help" style="margin:-4px 2px 16px">${hs.length ? `Em ${MONL[new Date().getMonth()]} você gastou ${money(spent)} em ${hs.length} ${plural(hs.length, 'compra', 'compras')}.` : 'Toque numa lista para abrir. Segure para ver mais opções.'}</div><div class="card list">`;
-  if (!D.lists.length) { fabNew('s-listas'); $('lbody').innerHTML = `<div class="empty"><img src="img/curioso.png" alt=""><div class="h1">Nenhuma lista ainda</div><div class="help">Crie a primeira do jeito que você já faz.</div></div><button class="btn3" id="newlistbtn">Criar lista</button>`; $('newlistbtn').onclick = createListSheet; return }
+  if (!D.lists.length) { fabNew('s-listas'); $('lbody').innerHTML = `<div class="empty"><img src="img/m/pesquisando.png" alt=""><div class="h1">Nenhuma lista ainda</div><div class="help">Crie a primeira do jeito que você já faz.</div></div><button class="btn3" id="newlistbtn">Criar lista</button>`; $('newlistbtn').onclick = createListSheet; return }
   h += D.lists.map((l, i) => {
     const act = l.items.filter(x => !x.later), n = act.length, d = act.filter(x => x.on).length, fa = aislesOf(l)[0];
     return `<div class="row" data-l="${l.id}" role="button" tabindex="0">${fa ? ico(cols[i % 5], (AIS[fa] || AIS.Outros)[1]) : ico(cols[i % 5], 'cart')}<div class="tx"><div class="t1">${esc(l.name)}</div><div class="t2">${n ? `${n} ${plural(n, 'item', 'itens')} · ${d} no carrinho` : 'Lista vazia'}${l.cloud ? ' · compartilhada' : ''}</div></div>${l.id === D.active ? '<span class="chip on" style="height:30px;font-size:13px;padding:0 12px;box-shadow:none">Em uso</span>' : ''}<button class="more" data-lm="${l.id}" aria-label="Opções de ${esc(l.name)}" style="width:36px;height:36px;border:none;background:none;color:#B9AA9C;font-weight:900;font-size:18px">···</button></div>`;
@@ -355,7 +355,7 @@ function fabNew(screen) {
 function createListSheet() {
   openSheet(`<div class="grab"></div><div class="h1" style="font-size:24px">Nova lista</div>
     <div><div class="flab">Nome da lista</div><input class="field" id="cl-name" placeholder="Ex.: Churrasco de sábado" autocomplete="off"></div>
-    <div style="display:flex;gap:12px;align-items:center;margin-top:4px"><img src="img/curioso.png" alt="" style="width:56px;height:56px;flex:none"><div style="font-weight:900;font-size:18px;line-height:1.25">Como você costuma fazer sua lista?</div></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:4px"><img src="img/m/pesquisando.png" alt="" style="width:56px;height:56px;flex:none"><div style="font-weight:900;font-size:18px;line-height:1.25">Como você costuma fazer sua lista?</div></div>
     <div class="card list">
       <button class="row" data-how="paste">${ico('yel', 'clip')}<div class="tx"><div class="t1">Copio de outro lugar</div><div class="t2">Cole do WhatsApp, das notas ou de onde for</div></div>${CHEV}</button>
       <button class="row" data-how="photo">${ico('pch', 'camera')}<div class="tx"><div class="t1">Anoto no papel</div><div class="t2">Tire uma foto e eu leio para você</div></div></button>
@@ -390,7 +390,7 @@ function iaReady() {
 function photoFlow(name) {
   const cfg = window.TOMATINHO_CONFIG || {};
   if (!cfg.supabaseUrl || !window.Cloud) { toast('Sem internet agora. Conecte-se e tente de novo.'); return }
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe sua lista</div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pesquisando.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe sua lista</div></div>
     <div class="help">Enquadre só o papel, com boa luz e a letra bem visível.</div>
     <label class="btn3" for="ph-in" style="cursor:pointer">${svgI('camera').replace('<svg', '<svg width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')} Tirar foto</label>
     <input type="file" id="ph-in" accept="image/*" capture="environment" class="sr">
@@ -399,7 +399,7 @@ function photoFlow(name) {
     <div class="help" style="font-size:12px;text-align:center">A foto é enviada ao Google Gemini só para ler os itens.</div>`);
   const go2 = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/curioso.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo sua lista…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
+    openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/m/pesquisando.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo sua lista…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
     try {
       const data = await shrinkImage(f), out = await callIA(data, 'lista'), r = { status: out._status, ok: out._status === 200 };
       if (r.status === 401) { if (!window.Cloud.signedIn()) { closeSheet(); window.Cloud.login(); return } photoErr('Não consegui conectar agora. Confira a internet e tente de novo.'); return }
@@ -412,7 +412,7 @@ function photoFlow(name) {
   $('ph-in').onchange = go2; $('ph-gal').onchange = go2;
 }
 function photoErr(msg) {
-  SFX.tuck(); openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" alt="" style="width:64px;height:64px;flex:none"><div class="bub">${esc(msg)}</div></div><button class="btn3" id="pe-again">Tentar de novo</button><button class="btn3 ghost" id="pe-x">Fechar</button>`);
+  SFX.tuck(); openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pensando.png" alt="" style="width:64px;height:64px;flex:none"><div class="bub">${esc(msg)}</div></div><button class="btn3" id="pe-again">Tentar de novo</button><button class="btn3 ghost" id="pe-x">Fechar</button>`);
   $('pe-again').onclick = () => photoFlow(''); $('pe-x').onclick = closeSheet;
 }
 function reviewPhoto(name, items, restam) {
@@ -461,7 +461,7 @@ function ago(t) {
 }
 function renderMembros() {
   const l = LL(), p = peopleOf(l), me = D.settings.name || I18N.t('Você');
-  let h = `<div class="hero blue"><div style="flex:1;min-width:0"><div class="h1" style="font-size:22px">Compre junto, em tempo real</div><div style="font-weight:700;font-size:14px;line-height:1.45;margin-top:6px;opacity:.8">Quem está na lista vê na hora o que você marcou.</div></div><img src="img/sacola.png" alt="" style="width:96px;height:96px;flex:none;margin:-10px -6px -14px 0"></div>`;
+  let h = `<div class="hero blue"><div style="flex:1;min-width:0"><div class="h1" style="font-size:22px">Compre junto, em tempo real</div><div style="font-weight:700;font-size:14px;line-height:1.45;margin-top:6px;opacity:.8">Quem está na lista vê na hora o que você marcou.</div></div><img src="img/m/cesta.png" alt="" style="width:96px;height:96px;flex:none;margin:-10px -6px -14px 0"></div>`;
   if (!l.id) { $('mbody').innerHTML = h + `<div class="help" style="margin:18px 4px">Crie uma lista para convidar alguém.</div><button class="btn3" id="mb-new">Criar lista</button>`; $('mb-new').onclick = createListSheet; return }
   const info = l.cloud && window.Cloud && window.Cloud.peopleInfo ? window.Cloud.peopleInfo(l) : null;
   const owner = l.cloud && window.Cloud && window.Cloud.amOwner ? window.Cloud.amOwner(l) : !l.cloud;
@@ -492,7 +492,7 @@ function renderInsights() {
   const now = new Date(), keys = []; for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); keys.push(monthKey(d)) }
   const mk = keys[5], cm = months[mk] || { t: 0, n: 0, g: 0 }, pm = months[keys[4]];
   let h = '';
-  if (!D.history.length) h += `<div class="empty"><img src="img/pensativo.png" alt=""><div class="h1">Seus números aparecem aqui</div><div class="help">Feche sua primeira compra e eu mostro quanto você gastou, mês a mês, e o que mais compra.</div></div>`;
+  if (!D.history.length) h += `<div class="empty"><img src="img/m/pensando.png" alt=""><div class="h1">Seus números aparecem aqui</div><div class="help">Feche sua primeira compra e eu mostro quanto você gastou, mês a mês, e o que mais compra.</div></div>`;
   else {
     const diff = pm ? cm.t - pm.t : 0;
     h += `<div class="hero pch"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13px;opacity:.75">${MONL[now.getMonth()][0].toUpperCase() + MONL[now.getMonth()].slice(1)}</div><div style="font-weight:900;font-size:26px;margin-top:4px">Você gastou ${money(cm.t)}</div><div style="font-weight:700;font-size:14px;margin-top:6px;opacity:.85">${cm.n} ${plural(cm.n, 'compra', 'compras')}${pm && cm.t ? ` · ${money(Math.abs(diff))} ${diff > 0 ? 'acima' : 'abaixo'} do mês passado` : ''}</div></div><img src="img/tomatinho.png" alt="" style="width:92px;height:92px;flex:none;margin:-10px -6px -14px 0"></div>`;
@@ -563,7 +563,7 @@ $('pf-back').onclick = () => { SFX.whoosh(); go(prevTab) };
 function menuSheet() { go('perfil') }
 function deleteAccountSheet() {
   const shared = D.lists.some(l => l.cloud);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px;flex:none" alt=""><div class="h1" style="font-size:22px">Apagar sua conta?</div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pensando.png" style="width:64px;height:64px;flex:none" alt=""><div class="h1" style="font-size:22px">Apagar sua conta?</div></div>
     <div class="help">Isso apaga suas listas, seu histórico de compras, seu nome, seu e-mail e seus pontos.${shared || (window.Cloud && window.Cloud.signedIn && window.Cloud.signedIn()) ? ' Sua conta de login também é apagada, e as listas que você compartilhou deixam de existir para quem estava nelas.' : ''} Não dá para desfazer.</div>
     <button class="btn3 red" id="del-y">Apagar tudo</button><button class="btn3 ghost" id="del-n">Cancelar</button>`);
   $('del-n').onclick = closeSheet;
@@ -642,7 +642,7 @@ function renderReminder() {
     : `${nm ? nm + ', faz' : 'Faz'} <b>${months} meses</b> que você não coloca <b>${it}</b> na lista. Quer acrescentar?`;
   if (slot.dataset.k === c.k && slot.innerHTML) return;
   slot.dataset.k = c.k;
-  slot.innerHTML = `<div class="remind in"><img src="img/curioso.png" alt=""><div class="bub">${bubble}<div class="acts"><button class="btn3 sm green" id="r-yes">Adicionar</button><button class="btn3 sm white" id="r-no" style="color:var(--mut)">Agora não</button></div></div></div>`;
+  slot.innerHTML = `<div class="remind in"><img src="img/m/pesquisando.png" alt=""><div class="bub">${bubble}<div class="acts"><button class="btn3 sm green" id="r-yes">Adicionar</button><button class="btn3 sm white" id="r-no" style="color:var(--mut)">Agora não</button></div></div></div>`;
   setTimeout(() => { SFX.plink(); buzz(8) }, 300);
   $('r-yes').onclick = () => { addItem(c.name, c.qty || 1, c.aisle, c.price || 0); slot.innerHTML = ''; toast(`${esc(c.name)} adicionado em ${esc(c.aisle)}.`); rerender() };
   $('r-no').onclick = () => { D.reminders.snooze[c.k] = monthKey(); save(); slot.innerHTML = ''; SFX.tuck(); toast('Tudo bem! Lembro de novo no mês que vem.'); renderReminder() };
@@ -697,7 +697,7 @@ function editSheet(id) {
 }
 function delConfirm(id) {
   const l = L(), t = l.items.find(i => i.id === id);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Apagar ${esc(t.name)}?</div><div style="font-weight:700;color:var(--mut);font-size:14px">Ele sai desta lista. Dá para desfazer logo depois.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pensando.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Apagar ${esc(t.name)}?</div><div style="font-weight:700;color:var(--mut);font-size:14px">Ele sai desta lista. Dá para desfazer logo depois.</div></div></div>
    <button class="btn3" id="d-y">Apagar item</button><button class="btn3 white" id="d-n" style="color:var(--ink)">Manter na lista</button>`);
   $('d-n').onclick = closeSheet;
   $('d-y').onclick = () => {
@@ -732,7 +732,7 @@ function renderCmp2() {
     <div class="g2"><input class="field" data-k="sugar" inputmode="decimal" value="${esc(p.sugar)}" placeholder="Açúcar g/100g"><input class="field" data-k="ingr" inputmode="numeric" value="${esc(p.ingr)}" placeholder="Nº ingredientes"></div>`;
   $('prods').innerHTML = CMP.prods.map((p, i) => {
     const head = `<div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Produto ${i + 1}</div>${p.status !== 'empty' || p.manual || CMP.prods.length > 2 ? `<button class="ib" data-rm="${i}" style="height:32px;min-width:32px" aria-label="${p.status === 'empty' && !p.manual ? 'Remover produto' : 'Trocar produto'}">✕</button>` : ''}</div>`;
-    if (p.status === 'loading') return `<div class="card prod" data-i="${i}">${head}<div class="scanwait"><img src="img/curioso.png" alt="" class="wob"><div><div style="font-weight:900;color:var(--ink)">Lendo a embalagem…</div><div style="font-size:13px">Leva só alguns segundos.</div></div></div></div>`;
+    if (p.status === 'loading') return `<div class="card prod" data-i="${i}">${head}<div class="scanwait"><img src="img/m/pesquisando.png" alt="" class="wob"><div><div style="font-weight:900;color:var(--ink)">Lendo a embalagem…</div><div style="font-size:13px">Leva só alguns segundos.</div></div></div></div>`;
     if (p.status === 'ok') return `<div class="card prod" data-i="${i}">${head}
       <div style="display:flex;gap:12px;align-items:center">${p.img ? `<img src="${esc(p.img)}" alt="" class="pimg">` : `<div class="pimg" style="display:flex;align-items:center;justify-content:center;font-size:26px">🛒</div>`}
       <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:16px;line-height:1.2">${esc(p.name)}</div><div style="font-weight:700;font-size:13px;color:var(--mut)">${esc([p.brand, p.qtyText].filter(Boolean).join(' · '))}</div></div></div>
@@ -902,7 +902,7 @@ $('take').onclick = () => {
 /* ===== FECHAR COMPRA ===== */
 function closePurchase() {
   const l = L(), sp = spentOf(l), on = l.items.filter(i => i.on);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/sacola.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Fechar compra</div><div style="font-weight:700;color:var(--mut);font-size:14px">${on.length} ${on.length === 1 ? 'item marcado' : 'itens marcados'}. Os que faltaram continuam na lista.</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/cesta.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Fechar compra</div><div style="font-weight:700;color:var(--mut);font-size:14px">${on.length} ${on.length === 1 ? 'item marcado' : 'itens marcados'}. Os que faltaram continuam na lista.</div></div></div>
    <div><div class="flab">Quanto você pagou? (R$)</div><input class="field h" id="paid" data-money inputmode="numeric" style="font-size:26px" value="${sp ? moneyMask(Math.round(sp * 100)) : ''}" placeholder="0,00"></div>
    <button class="btn3 green" id="c-y">Salvar e comemorar</button><button class="btn3 ghost" id="c-n">Ainda não</button>`);
   $('c-n').onclick = closeSheet;
@@ -1018,7 +1018,7 @@ function renderCasa() {
   let fab = $('ca-fab'); if (!fab) { fab = document.createElement('button'); fab.id = 'ca-fab'; fab.className = 'fab'; fab.setAttribute('aria-label', 'Fotografar validade'); fab.innerHTML = svgI('camera').replace('<svg', '<svg width="26" height="26" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"'); $('s-casa').appendChild(fab) } fab.onclick = validityPhoto;
   let h = `<div class="help" style="margin:-4px 4px 14px">O que vence primeiro aparece no topo.</div>${camBtn}`;
   if (!all.length) {
-    h += `<div style="text-align:center;padding:18px 8px 0"><img src="img/em-casa.png" alt="" style="width:190px;height:190px"><div class="h1" style="font-size:20px;margin-top:6px">Nada por aqui ainda</div><div class="help" style="margin-top:6px">Quando você fechar uma compra, guardo aqui o que pode estragar e te aviso antes de vencer.</div></div><button class="btn3 white" id="ca-add" style="margin-top:16px">Anotar item à mão</button>`;
+    h += `<div style="text-align:center;padding:18px 8px 0"><img src="img/m/geladeira.png" alt="" style="width:190px;height:190px"><div class="h1" style="font-size:20px;margin-top:6px">Nada por aqui ainda</div><div class="help" style="margin-top:6px">Quando você fechar uma compra, guardo aqui o que pode estragar e te aviso antes de vencer.</div></div><button class="btn3 white" id="ca-add" style="margin-top:16px">Anotar item à mão</button>`;
     $('cbody').innerHTML = h; $('ca-add').onclick = () => homeItemSheet(null); return;
   }
   h += `<div class="chips" style="margin:14px 0 4px;flex-wrap:nowrap;overflow-x:auto">${[['todos', 'Todos'], ['geladeira', 'Geladeira'], ['congelador', 'Congelador'], ['armario', 'Armário']].map(([k, t]) => `<button class="chip ${casaFilter === k ? 'on' : ''}" data-cf="${k}">${t}</button>`).join('')}</div>`;
@@ -1042,7 +1042,7 @@ function homeItemSheet(item, read) {
   const name = item ? item.name : (read && read.name) || '';
   const sug = [...new Set((D.home || []).map(x => x.name).concat(Object.values(D.lastBought || {}).map(x => x.name)))].slice(0, 40);
   const title = read ? 'Validade' : isNew ? 'Anotar validade' : esc(item.name);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:56px;height:56px;flex:none"><div><div class="h" style="font-size:22px">${title}</div><div style="font-weight:700;color:var(--mut);font-size:14px">${read ? 'Li a data na foto. Confira e ajuste se precisar.' : item && item.est ? 'A data é uma estimativa. Ajuste se souber a certa.' : 'Eu te aviso antes de vencer.'}</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pesquisando.png" alt="" style="width:56px;height:56px;flex:none"><div><div class="h" style="font-size:22px">${title}</div><div style="font-weight:700;color:var(--mut);font-size:14px">${read ? 'Li a data na foto. Confira e ajuste se precisar.' : item && item.est ? 'A data é uma estimativa. Ajuste se souber a certa.' : 'Eu te aviso antes de vencer.'}</div></div></div>
    <div><div class="flab">Vence em</div><input class="field" id="hm-d" type="date" value="${date}"><div id="hm-left" style="font-weight:800;font-size:13px;margin:6px 6px 0;color:var(--okd)"></div></div>
    <div><div class="flab">Qual produto é?</div><input class="field" id="hm-n" list="hm-sug" autocomplete="off" placeholder="Ex.: Iogurte natural" value="${esc(name)}"><datalist id="hm-sug">${sug.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
    <div><div class="flab">Onde vai guardar?</div>${placeSeg(o.place)}</div>
@@ -1069,7 +1069,7 @@ function homeItemSheet(item, read) {
 }
 function validityPhoto() {
   if (!iaReady()) return;
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/curioso.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe a validade</div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pesquisando.png" alt="" style="width:64px;height:64px;flex:none"><div class="h1" style="font-size:22px">Fotografe a validade</div></div>
     <div class="help">Mostre bem de perto a data impressa na embalagem, com boa luz.</div>
     <label class="btn3" for="vd-in" style="cursor:pointer">${svgI('camera').replace('<svg', '<svg width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"')} Tirar foto</label>
     <input type="file" id="vd-in" accept="image/*" capture="environment" class="sr">
@@ -1078,7 +1078,7 @@ function validityPhoto() {
   $('vd-hand').onclick = () => homeItemSheet(null);
   const run = async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
-    openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/curioso.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo a validade…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
+    openSheet(`<div class="grab"></div><div class="scanwait" style="padding:18px 4px"><img src="img/m/pesquisando.png" class="wob" alt=""><div><div style="font-weight:900;font-size:18px;color:var(--ink)">Lendo a validade…</div><div style="font-size:14px">Leva só alguns segundos.</div></div></div>`);
     try {
       const out = await callIA(await shrinkImage(f, 1200), 'validade');
       if (out._status === 401) { if (!window.Cloud.signedIn()) { closeSheet(); window.Cloud.login(); return } return photoErr('Não consegui conectar agora. Confira a internet e tente de novo.') }
@@ -1094,7 +1094,7 @@ function validityPhoto() {
 // tela depois de fechar a compra
 function renderGuardei(n) {
   const first = !D.homeIntro;
-  $('gbody').innerHTML = `<img src="img/em-casa.png" alt="" class="g-art"><div class="h1" style="font-size:26px;text-align:center;line-height:1.15">Suas compras já<br>estão em casa!</div>
+  $('gbody').innerHTML = `<img src="img/m/geladeira.png" alt="" class="g-art"><div class="h1" style="font-size:26px;text-align:center;line-height:1.15">Suas compras já<br>estão em casa!</div>
    <div class="help" style="text-align:center;margin:10px 8px 0">Guardei ${n === 1 ? 'o item que pode estragar' : `os ${n} itens que podem estragar`} em Em casa, com uma validade aproximada. Carnes no congelador duram bem mais.</div>
    <div class="g-tip ${first ? 'yel' : 'blu'}">${first ? `<svg viewBox="0 0 24 24" width="26" height="26" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Eu te aviso antes de vencer, para você usar tudo e nada estragar. É só ativar as notificações.</span>` : `${svgI('camera').replace('<svg', '<svg width="26" height="26" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none"')}<span>Quer lembretes certeiros? Em Em casa, tire uma foto da validade ou anote a data de cada produto.</span>`}</div>`;
   $('g-go').textContent = I18N.t(first ? 'Ativar notificações' : 'Ir para Em casa'); $('g-no').textContent = I18N.t(first ? 'Agora não' : 'Depois');
@@ -1255,7 +1255,7 @@ $('scancel').onclick = () => { $('sq').blur(); go('lista') };
 /* ===== NÃO TINHA NO MERCADO / PARA DEPOIS ===== */
 function missingSheet(id) {
   const l = L(), t = l.items.find(i => i.id === id);
-  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/pensativo.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Não tinha ${esc(t.name.toLowerCase())}?</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Acontece! O que eu faço com ele?</div></div></div>
+  openSheet(`<div class="grab"></div><div style="display:flex;gap:12px;align-items:center"><img src="img/m/pensando.png" style="width:64px;height:64px" alt=""><div><div class="h" style="font-size:22px">Não tinha ${esc(t.name.toLowerCase())}?</div><div style="font-weight:700;color:var(--mut);font-size:14px;line-height:1.4">Acontece! O que eu faço com ele?</div></div></div>
    <button class="btn3" id="ms-later" style="background:#2D7F93;box-shadow:0 5px 0 #1D5866">Lembrar na próxima compra</button>
    <button class="btn3 white" id="ms-del" style="color:#B3261E">Tirar da lista</button>
    <button class="btn3 ghost" id="ms-x">Cancelar</button>`);
@@ -1307,7 +1307,7 @@ function renderSearch() {
       ${t.price && !t.later ? `<div style="font-weight:900;font-size:15px">${money(t.price)}</div>` : ''}</div>`).join('')}</div>`;
   if (usual.length) h += `<div class="sec">Você costuma comprar</div><div class="card" style="overflow:hidden">${usual.map(x => { const d = new Date(x.t); return `<div class="res" style="cursor:default"><div style="flex:1;min-width:0"><div class="nm">${hl(x.name, q)}</div><div class="q">Última vez em ${MN[d.getMonth()]}${x.price ? ' · ' + money(x.price) : ''}</div></div><button class="plus" data-usual="${esc(x.name)}" aria-label="Adicionar ${esc(x.name)}">+</button></div>` }).join('')}</div>`;
   if (raw && !l.items.some(i => norm(i.name) === norm(raw))) h += `<button class="dashed" id="s-new">+ Adicionar “${esc(raw)}” como novo item</button>`;
-  if (!h) h = `<div class="empty"><img src="img/sonolento.png" alt=""><div style="font-weight:800;color:var(--mut)">Sua lista está vazia. Digite o que procura para adicionar.</div></div>`;
+  if (!h) h = `<div class="empty"><img src="img/m/dormindo.png" alt=""><div style="font-weight:800;color:var(--mut)">Sua lista está vazia. Digite o que procura para adicionar.</div></div>`;
   $('sres').innerHTML = h;
   $('sres').querySelectorAll('[data-tick]').forEach(b => b.onclick = e => {
     e.stopPropagation(); const t = l.items.find(i => i.id === b.dataset.tick); t.on = !t.on;
@@ -1422,9 +1422,9 @@ function renderInicio() {
   $('i-hi').innerHTML = hello();
   let h = '';
   const soon = (D.home || []).filter(x => daysLeft(x) >= 0 && daysLeft(x) <= 1);
-  if (soon.length) { const today = soon.some(x => daysLeft(x) === 0); h += `<button class="alert8" id="i-due"><img src="img/tomatinho.png" alt=""><div><b>${soon.length} ${plural(soon.length, 'item vence', 'itens vencem')} ${today ? 'hoje' : 'amanhã'}</b><span>Confira na aba Em casa.</span></div></button>` }
+  if (soon.length) { const today = soon.some(x => daysLeft(x) === 0); h += `<button class="alert8" id="i-due"><img src="img/m/oi.png" alt=""><div><b>${soon.length} ${plural(soon.length, 'item vence', 'itens vencem')} ${today ? 'hoje' : 'amanhã'}</b><span>Confira na aba Em casa.</span></div></button>` }
   if (!D.lists.length) {
-    h += `<div class="empty8"><img src="img/sonolento.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Me acorde criando a primeira: cole ou digite.</div><button class="btn3" id="i-new">${i8('plus', 20)} Criar lista</button></div>`;
+    h += `<div class="empty8"><img src="img/m/dormindo.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Me acorde criando a primeira: cole ou digite.</div><button class="btn3" id="i-new">${i8('plus', 20)} Criar lista</button></div>`;
     $('i-body').innerHTML = h; $('i-new').onclick = createListSheet;
   } else {
     const ls = D.lists.slice().sort((a, b) => (b.id === D.active) - (a.id === D.active)).slice(0, 3);
@@ -1445,7 +1445,7 @@ function renderLista(focusId) {
   if (focusId) { const t = l.items.find(i => i.id === focusId); if (t) op[t.aisle] = true } else if (curAisle) { op[curAisle] = true; curAisle = null }
   let h = `<div class="tt8">${esc(l.name)}</div><div class="st8">${n ? `${d} de ${n} itens no carrinho` : 'Nenhum item ainda'}</div>`;
   if (!n) {
-    h += `<div class="empty8"><img src="img/animado.png" alt=""><div class="et8">Sua lista está vazia</div><div class="es8">Adicione por foto ou texto.</div><button class="btn3" id="l-add0">${i8('plus', 20)} Adicionar item</button></div><div id="laterslot"></div>`;
+    h += `<div class="empty8"><img src="img/m/lista.png" alt=""><div class="et8">Sua lista está vazia</div><div class="es8">Adicione por foto ou texto.</div><button class="btn3" id="l-add0">${i8('plus', 20)} Adicionar item</button></div><div id="laterslot"></div>`;
   } else {
     const g = hasGoal(l), pc = g ? Math.min(100, sp / l.goal * 100) : (d / n * 100);
     h += `<button class="c8 sum8" id="l-goal"><div><div class="sv8">${money(sp)}</div><div class="s8">no carrinho · ${g ? 'meta: ' + money(l.goal) : 'definir meta'}</div></div><div class="mini8 ${g && sp > l.goal ? 'over' : g && sp >= l.goal * .8 ? 'warn' : ''}"><i style="width:${pc}%"></i></div></button><div id="laterslot"></div>`;
@@ -1493,10 +1493,10 @@ function renderListas() {
   fabNew('s-listas'); const hs = (D.history || []).slice().reverse();
   let h = `<div class="seg seg8"><button data-lt="ativas" class="${lsTab === 'ativas' ? 'on' : ''}">Ativas · ${D.lists.length}</button><button data-lt="feitas" class="${lsTab === 'feitas' ? 'on' : ''}">Concluídas · ${hs.length}</button></div>`;
   if (lsTab === 'ativas') {
-    h += D.lists.length ? D.lists.map(l => listCard(l, l.id === D.active)).join('') : `<div class="empty8"><img src="img/curioso.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Crie a primeira do jeito que você já faz.</div><button class="btn3" id="newlistbtn">${i8('plus', 20)} Criar lista</button></div>`;
+    h += D.lists.length ? D.lists.map(l => listCard(l, l.id === D.active)).join('') : `<div class="empty8"><img src="img/m/pesquisando.png" alt=""><div class="et8">Nenhuma lista ainda</div><div class="es8">Crie a primeira do jeito que você já faz.</div><button class="btn3" id="newlistbtn">${i8('plus', 20)} Criar lista</button></div>`;
   } else {
     h += hs.length ? hs.map(x => `<div class="c8 hc8"><div class="t8">${esc(x.list || 'Compra')}</div><div class="s8">${fmtDay(x.date)} · ${(x.items || []).length} ${plural((x.items || []).length, 'item', 'itens')} · ${money(x.total)}</div><div class="hca8"><button class="lk8b" data-again="${x.id}">${i8('repeat', 18)} Usar de novo</button><button class="lk8b" data-res="${x.id}">Abrir resumo</button></div></div>`).join('')
-      : `<div class="empty8"><img src="img/sonolento.png" alt=""><div class="et8">Nenhuma compra concluída</div><div class="es8">Conclua uma lista e ela aparece aqui.</div></div>`;
+      : `<div class="empty8"><img src="img/m/dormindo.png" alt=""><div class="et8">Nenhuma compra concluída</div><div class="es8">Conclua uma lista e ela aparece aqui.</div></div>`;
   }
   $('lbody').innerHTML = h;
   document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { lsTab = b.dataset.lt; SFX.tap(); renderListas() });
@@ -1528,7 +1528,7 @@ function renderResumo() {
 function renderCasa() {
   const all = (D.home || []).slice().sort((x, y) => x.exp - y.exp), list = all.filter(h => casaFilter === 'todos' || h.place === casaFilter || (casaFilter === 'armario' && h.place === 'fruteira'));
   let fab = $('ca-fab'); if (!fab) { fab = document.createElement('button'); fab.id = 'ca-fab'; fab.className = 'fab'; fab.setAttribute('aria-label', 'Fotografar validade'); fab.innerHTML = i8('cam', 26); $('s-casa').appendChild(fab) } fab.onclick = validityPhoto;
-  if (!all.length) { $('cbody').innerHTML = `<div class="empty8"><img src="img/em-casa.png" alt=""><div class="et8">Nada guardado ainda</div><div class="es8">Conclua uma compra e eu guardo os itens aqui.</div><button class="btn3" id="ca-add">${i8('cam', 20)} Fotografar validade</button><button class="btn3 ghost" id="ca-hand">Anotar à mão</button></div>`; $('ca-add').onclick = validityPhoto; $('ca-hand').onclick = () => homeItemSheet(null); return }
+  if (!all.length) { $('cbody').innerHTML = `<div class="empty8"><img src="img/m/geladeira.png" alt=""><div class="et8">Nada guardado ainda</div><div class="es8">Conclua uma compra e eu guardo os itens aqui.</div><button class="btn3" id="ca-add">${i8('cam', 20)} Fotografar validade</button><button class="btn3 ghost" id="ca-hand">Anotar à mão</button></div>`; $('ca-add').onclick = validityPhoto; $('ca-hand').onclick = () => homeItemSheet(null); return }
   const due = x => { const d = daysLeft(x); if (d < 0) return ['Venceu', 'bad']; if (d === 0) return ['Hoje', 'bad']; if (d === 1) return ['Amanhã', 'bad']; if (d <= 3) return ['Em ' + d + ' dias', 'warn']; return ['Em ' + d + ' dias', x.place === 'congelador' ? 'ice' : 'ok'] };
   const row = x => { const [t, k] = due(x); return `<button class="hr8" data-hi="${x.id}"><div class="tx8"><div class="t8">${esc(x.name)}</div><div class="s8">${PLACES[x.place] || ''}${x.qty > 1 ? ' · ' + x.qty + ' un.' : ''}</div></div><span class="du8 ${k}">${t}</span></button>` };
   const soon = list.filter(x => daysLeft(x) <= 3), ok = list.filter(x => daysLeft(x) > 3);
