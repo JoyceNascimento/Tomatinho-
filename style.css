@@ -358,3 +358,34 @@ html[data-theme="dark"] .row+.row,html[data-theme="dark"] .it{border-top-color:#
 .screen.off .fabn{display:none}
 .screen.nav .scroll.pad{padding-bottom:88px}
 .field.sel{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236B5D53' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:44px}
+
+/* v7.5: modo escuro refeito a partir da paleta do Figma (contraste AA) */
+html[data-theme="dark"]{--bg:#201D1B;--card:#2A2624;--soft:#332F2C;--raised:#38332F;--rim:rgba(255,255,255,.12);--line:rgba(255,255,255,.12);
+  --ink:#EDE7DF;--mut:#BDB5AD;--ter:#A8A098;--red:#D2443D;--redd:#B93A34;--err:#C8403A;--ok:#2E7A43;--okd:#25613A;--green:#2E7A43;
+  --sec:#2A7382;--secd:#235F6B;--secs:#1D3A41;--pri-s:#4A2624;--alert:#E09A45;--pencil:#BDB5AD;--sh:none;--shs:none}
+html[data-theme="dark"],html[data-theme="dark"] body{background:#151311}
+html[data-theme="dark"] .btn3{box-shadow:none}
+html[data-theme="dark"] .btn3:disabled{opacity:1;background:#3B3633;color:#7E766F;border:none}
+html[data-theme="dark"] .btn3.white{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+html[data-theme="dark"] .btn3.ghost{color:#FF8077}
+html[data-theme="dark"] .seg{background:var(--raised);box-shadow:inset 0 0 0 1px #8E867F}
+html[data-theme="dark"] .seg button{color:var(--ink)}
+html[data-theme="dark"] .chip.on,html[data-theme="dark"] .seg button.on{background:var(--sec);color:#fff;border-color:var(--sec)}
+html[data-theme="dark"] .opt.on{background:var(--sec);color:#fff}
+html[data-theme="dark"] .opt.on *{color:#fff!important}
+html[data-theme="dark"] .on>.radio,html[data-theme="dark"] [aria-checked="true"]>.radio{border-color:#8ACCD9}
+html[data-theme="dark"] .sheetbg{background:rgba(0,0,0,.45)}
+html[data-theme="dark"] .sheet{background:var(--raised);border-top:1px solid var(--rim)}
+html[data-theme="dark"] .sheet .field,html[data-theme="dark"] .sheet .seg{background:var(--bg)}
+html[data-theme="dark"] .field{background:var(--card);box-shadow:0 0 0 1px #8E867F;border-color:transparent}
+html[data-theme="dark"] .field:focus{box-shadow:0 0 0 2px #FF8077}
+html[data-theme="dark"] .toast{background:var(--raised);color:var(--ink);border-color:var(--rim)}html[data-theme="dark"] .toast .undo{color:#FF8077}
+html[data-theme="dark"] .tabs{background:rgba(51,47,44,.92);border-color:var(--rim)}
+html[data-theme="dark"] .tabs button.on svg{background:#4A2624}
+html[data-theme="dark"] .dock{background:linear-gradient(rgba(32,29,27,0),var(--bg) 30%)}
+html[data-theme="dark"] .row+.row,html[data-theme="dark"] .it{border-top-color:rgba(255,255,255,.12)}
+html[data-theme="dark"] .row .more{color:var(--ter)}
+html[data-theme="dark"] .it .ring{stroke:#8E867F}
+html[data-theme="dark"] .sw{background:#4A443F}
+html[data-theme="dark"] .cupc{background:var(--card);border-color:#8E867F}
+html[data-theme="dark"] .sw.on{background:var(--sec)}

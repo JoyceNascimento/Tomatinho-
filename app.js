@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '7.4.1';
+const APP_VERSION = '7.5';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -1226,7 +1226,7 @@ function applyTheme() {
   const t = D.settings.theme || 'auto', dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.cb = D.settings.cb ? '1' : '0';
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#17120F' : '#F1ECE5';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#201D1B' : '#F1ECE5';
   try { const sb = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.SystemBars; if (sb) sb.setStyle({ style: dark ? 'DARK' : 'LIGHT' }) } catch (e) { } // ícones da barra do celular na cor certa
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (D && (D.settings.theme || 'auto') === 'auto') applyTheme() });
