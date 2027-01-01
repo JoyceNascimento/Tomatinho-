@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const KEY = 'tomatinho-v3';
-const APP_VERSION = '8.0.3';
+const APP_VERSION = '8.1';
 const ONB = 8; // versão das boas-vindas: quem ainda não viu esta versão vê de novo
 const moneyMask = cents => 'R$ ' + (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('input[data-money]')) return; const d = t.value.replace(/\D/g, '').slice(0, 9); t.value = d ? moneyMask(parseInt(d, 10)) : '' });
@@ -532,7 +532,7 @@ async function coffeeSheet() {
   if (P) try { const r = await P.getProducts({ productIdentifiers: CAFES.map(c => c[0]), productType: 'inapp' }); (r.products || []).forEach(p => { const i = CAFES.findIndex(c => c[0] === p.identifier); if (i >= 0 && p.priceString) price[i] = p.priceString }); if ($('cf-go')) draw() } catch (e) { }
 }
 function coffeeThanks() {
-  openSheet(`<div class="grab"></div><div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center"><img src="img/cafe.png" alt="" style="width:180px;height:180px"><div class="h1" style="font-size:22px">${I18N.t('Você enviou um café para o desenvolvedor!')}</div><div class="help">${I18N.t('Obrigado pelo seu apoio! Ele ajuda o Tomatinho a continuar grátis para todos.')}</div><span class="apoio">${I18N.t('Apoiador do Tomatinho')}</span></div><button class="btn3" id="ct-ok">${I18N.t('Voltar ao app')}</button>`);
+  openSheet(`<div class="grab"></div><div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center"><img src="img/m/cafe.png" alt="" style="width:180px;height:180px;object-fit:contain"><div class="h1" style="font-size:22px">${I18N.t('Você enviou um café para o desenvolvedor!')}</div><div class="help">${I18N.t('Obrigado pelo seu apoio! Ele ajuda o Tomatinho a continuar grátis para todos.')}</div><span class="apoio">${I18N.t('Apoiador do Tomatinho')}</span></div><button class="btn3" id="ct-ok">${I18N.t('Voltar ao app')}</button>`);
   burst($('app'), 18); $('ct-ok').onclick = closeSheet;
 }
 function renderPerfil() {
@@ -1453,7 +1453,7 @@ function renderLista(focusId) {
     h += as.map(a => {
       const it = itemsOf(l, a), dn = it.filter(i => i.on).length, open = op[a] !== undefined ? op[a] : a === firstOpen;
       return `<section class="c8 sec8 ${open ? 'open' : ''}" data-a="${esc(a)}"><header role="button" tabindex="0" aria-expanded="${open}">${aisleIco(a)}<div class="tx8"><div class="t8">${esc(a)}</div><div class="s8">${dn === it.length ? 'Tudo no carrinho' : `${dn} de ${it.length} no carrinho`}</div></div><span class="cv8">${i8(open ? 'down' : 'right', 20)}</span></header>
-      ${open ? `<div class="its8">${it.map(t => `<div class="it8 ${t.on ? 'on' : ''}" data-id="${t.id}"><button class="ck8" role="checkbox" aria-checked="${!!t.on}" aria-label="Marcar ${esc(t.name)}">${t.on ? i8('check', 16) : ''}</button><div class="tx8"><div class="t8">${esc(t.name)}</div><div class="s8">${itemLine8(t)}</div></div><button class="mo8" aria-label="Opções de ${esc(t.name)}">${i8('more', 20)}</button></div>`).join('')}</div>` : ''}</section>`;
+      ${open ? `<div class="its8">${it.map(t => `<div class="it8 ${t.on ? 'on' : ''}" data-id="${t.id}"><button class="ck8" role="checkbox" aria-checked="${!!t.on}" aria-label="Marcar ${esc(t.name)}">${t.on ? i8('check', 16) : ''}</button><div class="tx8"><div class="t8"><span class="nm8">${esc(t.name)}</span></div><div class="s8">${itemLine8(t)}</div></div><button class="mo8" aria-label="Opções de ${esc(t.name)}">${i8('more', 20)}</button></div>`).join('')}</div>` : ''}</section>`;
     }).join('');
   }
   $('l-body').innerHTML = h; renderLater();
@@ -1470,21 +1470,39 @@ function renderLista(focusId) {
     el.querySelector('.tx8').onclick = () => { if (el._lp) { el._lp = false; return } toggleItem(id) };
     longPress(el, () => itemMenu(id)); el.querySelector('.mo8').onclick = e => { e.stopPropagation(); itemMenu(id) };
   });
+  $('l-body').querySelectorAll('.it8.on .nm8').forEach(nm => requestAnimationFrame(() => drawStrike(nm, false, hash(nm.closest('.it8').dataset.id))));
   if (focusId) setTimeout(() => { const el = document.querySelector(`.it8[data-id="${focusId}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); restart(el, 'shake') } }, 120);
 }
 function toggleItem(id) {
   const l = L(), t = l.items.find(i => i.id === id); if (!t) return; t.on = !t.on; save();
+  const el = document.querySelector(`.it8[data-id="${id}"]`), nm = el && el.querySelector('.nm8'), ck = el && el.querySelector('.ck8');
   if (t.on) { combo++; D.coins++; SFX.pencil(t.name.length); buzz(12); checkGoal() } else { combo = 0; SFX.eraser(); buzz(5) }
-  renderLista();
-  if (t.on && itemsOf(l, t.aisle).every(x => x.on)) setTimeout(() => aisleDone(t.aisle), 650);
+  if (!el) { renderLista(); return }
+  el.classList.toggle('on', t.on); ck.setAttribute('aria-checked', t.on); ck.innerHTML = t.on ? i8('check', 16) : ''; restart(ck, 'ckpop');
+  if (t.on) drawStrike(nm, true); else eraseStrike(nm);
+  el.querySelector('.s8').innerHTML = itemLine8(t);
+  const sec = el.closest('.sec8'), it = itemsOf(l, t.aisle), dn = it.filter(i => i.on).length;
+  sec.querySelector('header .s8').textContent = dn === it.length ? 'Tudo no carrinho' : `${dn} de ${it.length} no carrinho`;
+  const act = l.items.filter(i => !i.later), n = act.length, d = act.filter(i => i.on).length, sp = spentOf(l);
+  $('l-body').querySelector('.st8').textContent = `${d} de ${n} itens no carrinho`;
+  const sv = $('l-body').querySelector('.sv8'); if (sv) { sv.textContent = money(sp); restart(sv, 'bump8') }
+  const mini = $('l-body').querySelector('.mini8>i'); if (mini) mini.style.width = (hasGoal(l) ? Math.min(100, sp / l.goal * 100) : d / n * 100) + '%';
+  const anyOn = act.some(i => i.on), all = n && d === n;
+  $('finishrow').innerHTML = anyOn ? `<button class="btn3 ${all ? 'green' : 'white'}" id="finish">${all ? 'Fechar compra' : 'Fechar compra agora'}</button>` : '';
+  if (anyOn) $('finish').onclick = closePurchase; const fab = $('l-fab'); if (fab) fab.classList.toggle('up', anyOn);
+  if (t.on && dn === it.length) setTimeout(() => aisleDone(t.aisle), 450);
 }
 function aisleDone(a) {
   const l = L(); if (!itemsOf(l, a).every(x => x.on)) return;
+  const sec = [...document.querySelectorAll('.sec8')].find(s => s.dataset.a === a);
   SFX.ripen(); buzz([20, 40, 20]); D.coins += 10; save(); combo = 0;
-  const as = aislesOf(l), allDone = as.every(x => itemsOf(l, x).every(i => i.on)), op = OPEN[l.id] = OPEN[l.id] || {}; op[a] = false;
-  const nx = as.find(x => !itemsOf(l, x).every(i => i.on)); if (nx) op[nx] = true;
-  if (cur === 'lista') renderLista();
-  if (allDone) { SFX.fanfare(); toast('Tudo no carrinho! Hora de fechar a compra.') } else toast(`${esc(a)} completo!`);
+  if (sec) { restart(sec, 'ripe8'); burst(sec.querySelector('.ico') || sec, 18) }
+  const as = aislesOf(l), allDone = as.every(x => itemsOf(l, x).every(i => i.on)), op = OPEN[l.id] = OPEN[l.id] || {};
+  setTimeout(() => {
+    if (cur !== 'lista') return; op[a] = false; const nx = as.find(x => !itemsOf(l, x).every(i => i.on)); if (nx) op[nx] = true;
+    renderLista();
+    if (allDone) { SFX.fanfare(); burst($('app'), 28); toast('Tudo no carrinho! Hora de fechar a compra.') } else toast(`${esc(a)} completo · +10 tomatinhos`);
+  }, 900);
 }
 function addItemSheet() { curAisle = null; editSheet(null) }
 

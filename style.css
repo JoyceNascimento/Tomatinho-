@@ -484,3 +484,15 @@ html[data-theme="dark"] .okt8{color:#8BD09A}
 .op8:focus,.cb8:focus,.pr8:focus,.lc8:focus{outline:none}.op8:focus-visible,.cb8:focus-visible,.pr8:focus-visible,.lc8:focus-visible{outline:2px solid var(--sec);outline-offset:-2px}
 #l-body{padding-bottom:170px}
 .legal8{font-weight:700;font-size:12px;line-height:1.45;color:var(--mut);text-align:center;margin-top:10px}.legal8 a,.foot8 a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+/* v8: micro-interações */
+.nm8{position:relative;display:inline-block;transition:color .35s .2s}
+.it8.on>.tx8>.t8{text-decoration:none}.it8.on .nm8{color:var(--mut)}
+.nm8 .strike{left:-4px}
+@keyframes ckpop{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:scale(1)}}.ckpop{animation:ckpop .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bump8{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}.bump8{animation:bump8 .3s ease-out;display:inline-block}
+@keyframes ripe8{0%{transform:scale(1)}30%{transform:scale(1.025);box-shadow:0 0 0 3px var(--ok)}100%{transform:scale(1)}}.ripe8{animation:ripe8 .6s ease-out}
+.mini8>i,.bar8>i{transition:width .45s cubic-bezier(.34,1.3,.64,1)}
+.c8[role=button],button.c8,.cb8,.fabn,.fab,.btn3,.op8,.pr8,.hr8,.ch8,.seg8 button,.lk8b{transition:transform .12s ease-out}
+.c8[role=button]:active,button.c8:active,.op8:active,.pr8:active,.hr8:active{transform:scale(.98)}
+.cb8:active,.fabn:active,.fab:active,.btn3:active,.ch8:active,.seg8 button:active,.lk8b:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.ckpop,.bump8,.ripe8{animation:none}}
